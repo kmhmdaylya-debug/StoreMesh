@@ -259,21 +259,14 @@ function TerminalLogin({ onLogin }: { onLogin: (identity: PrototypeTerminalIdent
             <h1 className="mt-3 text-[28px] font-extrabold">ورود اپراتور</h1>
             <p className="mt-3 text-[13px] leading-7 text-[#b7d2c8]">پس از احراز هویت، اپراتور یکی از ۱۳ ایستگاه مجاز را انتخاب می‌کند و نشست عملیاتی روی همین ترمینال ساخته می‌شود.</p>
           </div>
-          <div className="raspberry-login-device mt-8 space-y-3 rounded-2xl border border-white/10 bg-white/5 p-4 text-[12px]">
-            <div className="flex justify-between"><span className="text-[#9fc4b6]">شناسه دستگاه</span><b className="font-mono">RPI-TERM-IRAN-01</b></div>
-            <div className="flex justify-between"><span className="text-[#9fc4b6]">نوع</span><b>Raspberry Pi · ثابت</b></div>
-            <div className="border-t border-white/10 pt-3 text-center text-[#72d9ad]">● اسکنر متصل　● باسکول متصل　● چاپگر متصل</div>
-          </div>
         </section>
         <section className="p-8">
           {error && <p role="alert" className="mb-4 rounded-xl bg-[#fbe6e6] p-3 text-[12px] text-[#a43838]">{error}</p>}
           <form onSubmit={(event) => { event.preventDefault(); submit("PASSWORD"); }} className="space-y-4">
             <label className="block text-[12px] font-bold text-[#425b52]">نام کاربری<input value={username} onChange={(event) => setUsername(event.target.value)} className="mt-2 h-12 w-full rounded-xl border border-[#cbd9d3] px-4 text-left font-mono outline-none focus:border-[#176b50]" dir="ltr" /></label>
             <label className="block text-[12px] font-bold text-[#425b52]">رمز عبور<input type="password" value={password} onChange={(event) => setPassword(event.target.value)} className="mt-2 h-12 w-full rounded-xl border border-[#cbd9d3] px-4 text-left font-mono outline-none focus:border-[#176b50]" dir="ltr" /></label>
-            <button type="submit" className="h-12 w-full rounded-xl bg-[#176b50] text-[14px] font-bold text-white hover:bg-[#125941]">ورود و ساخت نشست ترمینال</button>
-            <p className="text-center text-[11px] text-[#87968f]">ورود آزمایشی لوکال: ali.rezaei / 1234</p>
+            <button type="submit" className="h-12 w-full rounded-xl bg-[#176b50] text-[14px] font-bold text-white hover:bg-[#125941]">ورود</button>
           </form>
-          <p className="mt-5 text-center text-[11px] text-[#87968f]">کارت اپراتور را در هر لحظه اسکن کنید؛ ورود به‌صورت خودکار انجام می‌شود.</p>
         </section>
       </div>
     </main>
