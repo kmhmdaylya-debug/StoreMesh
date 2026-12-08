@@ -250,10 +250,9 @@ function TerminalLogin({ onLogin }: { onLogin: (identity: PrototypeTerminalIdent
           ) : (
             <div className="space-y-4">
               <div className="grid min-h-[150px] place-items-center rounded-2xl border-2 border-dashed border-[#78a99a] bg-[#f5faf8] text-center">
-                <div><span className="text-[42px] text-[#176b50]">⌗</span><b className="mt-2 block text-[14px] text-[#18302a]">QR کارت اپراتور را اسکن کنید</b><small className="text-[#718079]">اسکنر سخت‌افزاری یا شبیه‌ساز از همین مسیر ورود استفاده می‌کند.</small></div>
+                <div><span className="text-[42px] text-[#176b50]">⌗</span><b className="mt-2 block text-[14px] text-[#18302a]">QR کارت اپراتور را اسکن کنید</b><small className="text-[#718079]">اسکنر سخت‌افزاری از همین مسیر ورود استفاده می‌کند.</small></div>
               </div>
               <input autoFocus value={qr} onChange={(event) => setQr(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") submit("QR"); }} placeholder="کد QR اپراتور" className="h-12 w-full rounded-xl border border-[#cbd9d3] px-4 text-left font-mono outline-none focus:border-[#176b50]" dir="ltr" />
-              <button type="button" onClick={() => { setQr("USR-U1"); submit("QR", "USR-U1"); }} className="h-12 w-full rounded-xl border border-[#176b50] bg-white text-[13px] font-bold text-[#176b50]">⌗ شبیه‌ساز اسکن QR اپراتور</button>
             </div>
           )}
         </section>
