@@ -7,6 +7,36 @@ import {
   type PrototypeTerminalIdentity,
   type TerminalStationId,
 } from "../web/WebApp";
+import receivingIcon from "./station-icons/receiving.png";
+import sortingEntryIcon from "./station-icons/sorting-entry.png";
+import sortingExitIcon from "./station-icons/sorting-exit.png";
+import washEntryIcon from "./station-icons/wash-entry.png";
+import washExitIcon from "./station-icons/wash-exit.png";
+import sliceIcon from "./station-icons/slice.png";
+import freezeOutputIcon from "./station-icons/freeze-output.png";
+import dryerOutputIcon from "./station-icons/dryer-output.png";
+import freezeDryEntryIcon from "./station-icons/freeze-dry-entry.png";
+import freezeDryOutputIcon from "./station-icons/freeze-dry-output.png";
+import packagingIcon from "./station-icons/packaging.png";
+import freshExportIcon from "./station-icons/fresh-export.png";
+import shippingIcon from "./station-icons/shipping.png";
+
+// Station icons: Icons8 "Color" set (https://icons8.com), one per station.
+const STATION_ICONS: Record<TerminalStationId, string> = {
+  receiving: receivingIcon,
+  "sorting-entry": sortingEntryIcon,
+  "sorting-exit": sortingExitIcon,
+  "wash-entry": washEntryIcon,
+  "wash-exit": washExitIcon,
+  slice: sliceIcon,
+  "freeze-output": freezeOutputIcon,
+  "dryer-output": dryerOutputIcon,
+  "freeze-dry-entry": freezeDryEntryIcon,
+  "freeze-dry-output": freezeDryOutputIcon,
+  packaging: packagingIcon,
+  "fresh-export": freshExportIcon,
+  shipping: shippingIcon,
+};
 
 let lastCycledSelect: HTMLSelectElement | null = null;
 let lastCycleAt = 0;
@@ -300,13 +330,14 @@ function StationSelector({ onSelect }: { onSelect: (station: TerminalStationId) 
     <main className="raspberry-station-selector min-h-0 flex-1 overflow-hidden bg-[#f2f6f4] p-3" dir="rtl">
       <section className="h-full min-h-0">
         <div className="terminal-station-grid mx-auto grid w-full gap-3">
-          {TERMINAL_STATIONS.map((station, index) => (
+          {TERMINAL_STATIONS.map((station) => (
             <button key={station.id} type="button" aria-label={station.label} onClick={() => onSelect(station.id)} className="terminal-station-card group flex flex-col items-center justify-center rounded-2xl border border-[#d5e2dc] bg-white p-3 text-center shadow-sm transition hover:-translate-y-0.5 hover:border-[#176b50] hover:shadow-lg">
-              <span className="mb-3 grid h-9 w-9 place-items-center rounded-xl bg-[#e4f3ed] font-mono text-[13px] font-bold text-[#176b50]">{String(index + 1).padStart(2, "0")}</span>
+              <span className="mb-3 grid h-12 w-12 place-items-center rounded-xl bg-[#e4f3ed]"><img src={STATION_ICONS[station.id]} alt="" className="h-9 w-9 object-contain" /></span>
               <b className="text-[15px] leading-6 text-[#17342d] group-hover:text-[#176b50]">{station.label}</b>
             </button>
           ))}
         </div>
+        <p className="mt-2 text-center text-[9px] text-[#8aa79b]">Icons by <a href="https://icons8.com" target="_blank" rel="noreferrer" className="underline">Icons8</a></p>
       </section>
     </main>
   );
