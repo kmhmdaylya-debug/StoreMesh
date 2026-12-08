@@ -33,6 +33,10 @@ footer{background:#fff;border-top:1px solid #dce6e1;padding:0 16px;display:flex;
 input:disabled,select:disabled,textarea:disabled{background:#edf1ee;color:var(--muted);cursor:not-allowed}
 button:disabled{opacity:.55;cursor:not-allowed}
 
+/* Phase 5: user visual spec — buttons >=48px, body text 15px, workflow spacing 8px */
+:root{font-size:15px}
+button{min-height:48px;padding:10px 14px;font-size:15px;border-radius:10px}
+.workflow{gap:8px;padding:6px 8px}
 /* Responsive fixes: stack the work grid on narrow screens; keep readable type at <=560px (replaces legacy 10px shrink) */
 @media(max-width:650px){.terminal-grid{grid-template-columns:1fr;overflow:auto}}
 @media(max-width:560px){:root{font-size:14px}main{grid-template-rows:52px 40px minmax(0,1fr) 32px}}

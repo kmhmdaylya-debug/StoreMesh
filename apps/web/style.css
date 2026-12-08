@@ -122,6 +122,25 @@ nav a.active{background:rgba(255,255,255,.16);font-weight:800;box-shadow:inset -
 .empty-ic{display:block;color:var(--muted);margin-bottom:6px}
 .service-ok{display:inline-flex;align-items:center;vertical-align:-2px}
 
+/* Phase 5: user visual spec — buttons >=48px, element spacing 8–16px, body text 15px, visible refresh, auto-layout grids */
+:root{font-size:15px;--r-s:10px;--r-m:12px;--r-l:16px;--bg:#eaf3ef}
+body{background:var(--bg)}
+button{min-height:48px;min-width:48px;padding:10px 18px;font-size:15px;border-radius:var(--r-m)}
+.sort-output-row>button{font-size:20px}
+.icon-btn{width:48px;height:48px;min-width:48px;padding:0}
+input:not([type=checkbox]):not([type=radio]),select,textarea{min-height:48px;font-size:15px;border-radius:var(--r-m)}
+.panel{padding:16px;margin-bottom:16px;box-shadow:0 1px 2px #1731280d,0 10px 30px #17312814}
+.kpis{gap:16px;margin-bottom:16px}
+.kpis article{padding:16px;gap:12px;border-radius:16px}
+.kpis article>svg{box-sizing:border-box;width:44px;height:44px;padding:10px;border-radius:12px;background:#e7f2ec;color:var(--brand);flex:none}
+.two-col{gap:16px}
+.actions{gap:8px}
+.tab-bar{gap:8px}
+.toolbar{gap:8px}
+button.primary{background:linear-gradient(135deg,var(--brand),var(--brand-dark));border-color:transparent;color:#fff;box-shadow:0 2px 10px #176b5038}
+.side a.active{background:#e7f2ec;border-radius:10px;color:var(--brand-dark);font-weight:700}
+.table-wrap th{background:#eef6f2}
+.service-grid{grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}
 /* Responsive fixes (all-pages review): label-designer rows, label config grids, mid-range site grid, blowout guards */
 main{min-width:0}
 img,svg,canvas,video{max-width:100%}
