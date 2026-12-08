@@ -1,9 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
   authenticatePrototypeTerminal,
-  findPrototypeUserByContact,
   listPrototypeTerminalUsers,
-  resetPrototypePassword,
   TERMINAL_STATIONS,
   TerminalStationWorkspace,
   type PrototypeTerminalIdentity,
@@ -206,23 +204,10 @@ function TerminalScaleBar({ station }: { station: TerminalStationId }) {
   const triggerActiveScale = () => document.querySelector<HTMLButtonElement>(".raspberry-station-content [data-scale-console] .terminal-scale-action")?.click();
   return <section className="terminal-shared-scale shrink-0 border-b border-[#245849] bg-[#07231a] p-2 text-white" dir="rtl" aria-label="باسکول مشترک ترمینال"><div className="terminal-shared-scale-grid grid h-full items-stretch gap-2"><div className="terminal-shared-scale-cell flex min-w-0 flex-col justify-center rounded-lg border border-[#255b49] bg-[#0b3025] px-3"><small className="text-[9px] text-[#8fb8aa]">باسکول مشترک · {TERMINAL_STATIONS.find(item=>item.id===station)?.label}</small><b className="truncate font-mono text-[13px] text-[#62e5ad]">{snapshot.code}</b><small className="truncate text-[8px] text-[#8fb8aa]">{snapshot.detail}</small></div><div className="terminal-shared-scale-cell flex flex-col justify-center rounded-lg border border-[#255b49] bg-[#0b3025] px-3"><small className="text-[9px] text-[#8fb8aa]">اتصال</small><b className="text-[12px] text-[#62e5ad]">● لودسل آنلاین</b><small className="text-[8px] text-[#8fb8aa]">COM 4 · 10 Hz</small></div><div className="terminal-shared-scale-cell flex flex-col justify-center rounded-lg border border-[#255b49] bg-[#041711] px-3"><small className="text-[9px] text-[#8fb8aa]">{snapshot.label}</small><b className="terminal-shared-scale-weight font-mono text-[29px] leading-none text-white" dir="ltr">{snapshot.weight}</b></div><button type="button" disabled={!snapshot.hasAction} onClick={triggerActiveScale} className="min-w-[116px] rounded-lg border border-[#36775f] bg-[#176b50] px-3 text-[11px] font-extrabold text-white disabled:cursor-default disabled:opacity-35">↻ ثبت وزن</button></div></section>;
 }
-// SMS panel integration point: when the SMS panel is connected, replace the
-// body of this function with the real panel API call. Until then the code is
-// only logged for development and is never shown on screen.
-function sendRecoverySms(phone: string, code: string) {
-  console.info(`[StoreMesh] recovery SMS to ${phone}: ${code} (SMS panel not connected yet)`);
-}
 function TerminalLogin({ onLogin }: { onLogin: (identity: PrototypeTerminalIdentity) => void }) {
   const [error, setError] = useState("");
-  const [view, setView] = useState<"SCAN" | "ACCOUNTS" | "RECOVER" | "CODE" | "NEWPASSWORD">("SCAN");
+  const [view, setView] = useState<"SCAN" | "ACCOUNTS">("SCAN");
   const accounts = listPrototypeTerminalUsers();
-  const [contact, setContact] = useState("");
-  const [sentCode, setSentCode] = useState("");
-  const [codeInput, setCodeInput] = useState("");
-  const [recoveryUser, setRecoveryUser] = useState<PrototypeTerminalIdentity | null>(null);
-  const [newPassword, setNewPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
-  const [notice, setNotice] = useState("");
   const submitQr = (scannedQr: string) => {
     try {
       const identity = authenticatePrototypeTerminal({ method: "QR", qr: scannedQr });
@@ -233,44 +218,6 @@ function TerminalLogin({ onLogin }: { onLogin: (identity: PrototypeTerminalIdent
     }
   };
   const loginWithAccount = (account: PrototypeTerminalIdentity) => { setError(""); onLogin(account); };
-  const normalizeDigits = (value: string) => value.replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
-  const normalizePhone = (value: string) => {
-    let digits = normalizeDigits(value).replace(/\D/g, "");
-    if (digits.length === 12 && digits.startsWith("98")) digits = "0" + digits.slice(2);
-    if (digits.length === 10 && digits.startsWith("9")) digits = "0" + digits;
-    return digits.length === 11 && digits.startsWith("09") ? digits : "";
-  };
-  const sendRecoveryCode = () => {
-    const phone = normalizePhone(contact);
-    const user = phone ? findPrototypeUserByContact(phone) : undefined;
-    if (!user) { setError("این شماره همراه در سیستم ثبت نشده است."); return; }
-    const code = String(Math.floor(100000 + Math.random() * 900000));
-    setRecoveryUser(user);
-    setSentCode(code);
-    setContact(phone);
-    sendRecoverySms(phone, code);
-    setCodeInput("");
-    setError("");
-    setView("CODE");
-  };
-  const verifyRecoveryCode = () => {
-    if (normalizeDigits(codeInput).trim() !== sentCode) { setError("کد واردشده صحیح نیست."); return; }
-    setError("");
-    setNewPassword("");
-    setConfirmPassword("");
-    setView("NEWPASSWORD");
-  };
-  const applyNewPassword = () => {
-    if (newPassword.length < 4) { setError("رمز عبور جدید باید حداقل ۴ نویسه باشد."); return; }
-    if (newPassword !== confirmPassword) { setError("تکرار رمز عبور با رمز عبور جدید یکسان نیست."); return; }
-    if (recoveryUser) {
-      resetPrototypePassword(recoveryUser.username, newPassword);
-    }
-    setError("");
-    setNotice("رمز عبور با موفقیت تغییر کرد.");
-    setView("SCAN");
-  };
-  const backToLogin = () => { setError(""); setView("SCAN"); };
   // Hardware scanners type the card code as a rapid key burst ending with Enter;
   // on the scan and accounts views a burst is treated as a card/QR scan and logs in.
   const viewRef = useRef(view);
@@ -314,7 +261,6 @@ function TerminalLogin({ onLogin }: { onLogin: (identity: PrototypeTerminalIdent
         </section>
         <section className="p-8">
           {error && <p role="alert" className="mb-4 rounded-xl bg-[#fbe6e6] p-3 text-[12px] text-[#a43838]">{error}</p>}
-          {view === "SCAN" && notice && <p className="mb-4 rounded-xl bg-[#e6f4ec] p-3 text-[12px] text-[#176b50]">{notice}</p>}
           {view === "SCAN" && (
             <div>
               <div className="grid min-h-[260px] place-items-center rounded-2xl border-2 border-dashed border-[#29a574] bg-[#f4faf7] p-8 text-center">
@@ -324,7 +270,7 @@ function TerminalLogin({ onLogin }: { onLogin: (identity: PrototypeTerminalIdent
                   <p className="mt-2 text-[12px] leading-6 text-[#718079]">به‌محض اسکن، ورود به‌صورت خودکار انجام می‌شود؛ نیازی به وارد کردن چیزی نیست.</p>
                 </div>
               </div>
-              <button type="button" onClick={() => { setError(""); setNotice(""); setView("ACCOUNTS"); }} className="mt-4 h-12 w-full rounded-xl bg-[#176b50] text-[14px] font-bold text-white hover:bg-[#125941]">حساب کاربری</button>
+              <button type="button" onClick={() => { setError(""); setView("ACCOUNTS"); }} className="mt-4 h-12 w-full rounded-xl bg-[#176b50] text-[14px] font-bold text-white hover:bg-[#125941]">حساب کاربری</button>
             </div>
           )}
           {view === "ACCOUNTS" && (
@@ -340,39 +286,7 @@ function TerminalLogin({ onLogin }: { onLogin: (identity: PrototypeTerminalIdent
                   <span className="font-mono text-[11px] text-[#718079]" dir="ltr">{account.username}</span>
                 </button>
               ))}
-              <button type="button" onClick={() => { setError(""); setNotice(""); setContact(""); setView("RECOVER"); }} className="w-full pt-1 text-center text-[12px] font-bold text-[#176b50]">رمز عبور را فراموش کرده‌ام</button>
-              <button type="button" onClick={backToLogin} className="w-full text-center text-[12px] font-bold text-[#718079]">بازگشت به اسکن</button>
-            </div>
-          )}
-          {view === "RECOVER" && (
-            <div className="space-y-4">
-              <h2 className="text-[16px] font-extrabold text-[#18302a]">بازیابی رمز عبور</h2>
-              <p className="text-[12px] leading-6 text-[#718079]">شماره همراه ثبت‌شده‌تان را وارد کنید؛ کد بازیابی برایتان پیامک می‌شود.</p>
-              <label className="block text-[12px] font-bold text-[#425b52]">شماره همراه ثبت‌شده<input autoFocus value={contact} onChange={(event) => setContact(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") sendRecoveryCode(); }} placeholder="09123456789" inputMode="tel" className="mt-2 h-12 w-full rounded-xl border border-[#cbd9d3] px-4 text-left font-mono outline-none focus:border-[#176b50]" dir="ltr" /></label>
-              <button type="button" onClick={sendRecoveryCode} className="h-12 w-full rounded-xl bg-[#176b50] text-[14px] font-bold text-white hover:bg-[#125941]">ارسال کد بازیابی</button>
-              <button type="button" onClick={backToLogin} className="w-full text-center text-[12px] font-bold text-[#718079]">بازگشت به ورود</button>
-            </div>
-          )}
-          {view === "CODE" && (
-            <div className="space-y-4">
-              <h2 className="text-[16px] font-extrabold text-[#18302a]">کد بازیابی را وارد کنید</h2>
-              <p className="text-[12px] leading-6 text-[#718079]">کد ۶ رقمی به شماره <b className="font-mono" dir="ltr">{contact}</b> پیامک شد.</p>
-              <input autoFocus value={codeInput} onChange={(event) => setCodeInput(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") verifyRecoveryCode(); }} placeholder="------" inputMode="numeric" maxLength={6} className="h-12 w-full rounded-xl border border-[#cbd9d3] px-4 text-center font-mono text-[16px] tracking-[.35em] outline-none focus:border-[#176b50]" dir="ltr" />
-              <button type="button" onClick={verifyRecoveryCode} className="h-12 w-full rounded-xl bg-[#176b50] text-[14px] font-bold text-white hover:bg-[#125941]">تأیید کد</button>
-              <div className="flex items-center justify-between text-[12px] font-bold">
-                <button type="button" onClick={sendRecoveryCode} className="text-[#176b50]">ارسال مجدد کد</button>
-                <button type="button" onClick={backToLogin} className="text-[#718079]">بازگشت به ورود</button>
-              </div>
-            </div>
-          )}
-          {view === "NEWPASSWORD" && (
-            <div className="space-y-4">
-              <h2 className="text-[16px] font-extrabold text-[#18302a]">رمز عبور جدید</h2>
-              <p className="text-[12px] leading-6 text-[#718079]">برای {recoveryUser?.name || "حساب شما"} رمز عبور جدید تعیین کنید.</p>
-              <label className="block text-[12px] font-bold text-[#425b52]">رمز عبور جدید<input autoFocus type="password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} className="mt-2 h-12 w-full rounded-xl border border-[#cbd9d3] px-4 text-left font-mono outline-none focus:border-[#176b50]" dir="ltr" /></label>
-              <label className="block text-[12px] font-bold text-[#425b52]">تکرار رمز عبور جدید<input type="password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") applyNewPassword(); }} className="mt-2 h-12 w-full rounded-xl border border-[#cbd9d3] px-4 text-left font-mono outline-none focus:border-[#176b50]" dir="ltr" /></label>
-              <button type="button" onClick={applyNewPassword} className="h-12 w-full rounded-xl bg-[#176b50] text-[14px] font-bold text-white hover:bg-[#125941]">ثبت رمز عبور جدید</button>
-              <button type="button" onClick={backToLogin} className="w-full text-center text-[12px] font-bold text-[#718079]">انصراف</button>
+              <button type="button" onClick={() => { setError(""); setView("SCAN"); }} className="w-full text-center text-[12px] font-bold text-[#718079]">بازگشت به اسکن</button>
             </div>
           )}
         </section>
