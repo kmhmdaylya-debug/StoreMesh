@@ -14,3 +14,6 @@ footer{background:#fff;border-top:1px solid #dce6e1;padding:0 16px;display:flex;
 .packaging-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;text-align:right}.packaging-grid article{border:1px solid #dce6e1;border-radius:10px;padding:10px}.packaging-grid article>*{width:100%;margin:4px 0}.packaging-grid h2{font-size:13px}.packaging-grid button{border:0;background:#176d50;color:#fff;border-radius:7px;padding:8px;font:inherit;font-weight:700}@media(max-width:650px){.packaging-grid{grid-template-columns:1fr}}
 
 :focus-visible{outline:3px solid #0f6b4f;outline-offset:2px}header :focus-visible{outline-color:#51d79b}
+
+/* Phase 1: 44px touch targets on coarse pointers (UX-028) */
+@media(pointer:coarse){button{min-height:44px}.scale-actions button,.workflow-steps button{min-height:48px}}
