@@ -206,9 +206,8 @@ function TerminalScaleBar({ station }: { station: TerminalStationId }) {
 function TerminalLogin({ onLogin }: { onLogin: (identity: PrototypeTerminalIdentity) => void }) {
   const [username, setUsername] = useState("ali.rezaei");
   const [password, setPassword] = useState("1234");
-  const [qr, setQr] = useState("");
   const [error, setError] = useState("");
-  const submit = (method: "PASSWORD" | "QR", scannedQr = qr) => {
+  const submit = (method: "PASSWORD" | "QR", scannedQr = "") => {
     try {
       const identity = authenticatePrototypeTerminal({ method, username, password, qr: scannedQr });
       setError("");
@@ -219,27 +218,33 @@ function TerminalLogin({ onLogin }: { onLogin: (identity: PrototypeTerminalIdent
   };
   // Hardware scanners type the card code as a rapid key burst ending with Enter;
   // wherever focus is on this screen, a burst is treated as a QR scan and logs in.
+  // Burst characters are kept out of the credential fields, and the fields are
+  // restored from a pre-burst snapshot so a scan never corrupts typed input.
+  const loginStateRef = useRef({ username, password });
+  loginStateRef.current = { username, password };
   useEffect(() => {
     let buffer = "";
     let lastAt = 0;
     let startedAt = 0;
+    let snapshot: { username: string; password: string } | null = null;
     const onKey = (event: KeyboardEvent) => {
-      if ((event.target as HTMLElement)?.id === "terminalQrInput") return;
       const now = performance.now();
       if (event.key === "Enter") {
         if (buffer.length >= 4 && now - startedAt < 700) {
           event.preventDefault();
           const code = buffer;
           buffer = "";
+          if (snapshot) { setUsername(snapshot.username); setPassword(snapshot.password); snapshot = null; }
           submit("QR", code);
         }
         buffer = "";
         return;
       }
       if (event.key.length !== 1) return;
-      if (now - lastAt > 60) { buffer = ""; startedAt = now; }
+      if (now - lastAt > 60) { buffer = ""; startedAt = now; snapshot = { ...loginStateRef.current }; }
       buffer += event.key;
       lastAt = now;
+      if (buffer.length >= 2) event.preventDefault();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -268,13 +273,7 @@ function TerminalLogin({ onLogin }: { onLogin: (identity: PrototypeTerminalIdent
             <button type="submit" className="h-12 w-full rounded-xl bg-[#176b50] text-[14px] font-bold text-white hover:bg-[#125941]">ورود و ساخت نشست ترمینال</button>
             <p className="text-center text-[11px] text-[#87968f]">ورود آزمایشی لوکال: ali.rezaei / 1234</p>
           </form>
-          <div className="my-5 flex items-center gap-3 text-[11px] font-bold text-[#87968f]"><span className="h-px flex-1 bg-[#dfe9e4]" />یا با کارت اپراتور<span className="h-px flex-1 bg-[#dfe9e4]" /></div>
-          <div className="space-y-4">
-            <div className="grid min-h-[150px] place-items-center rounded-2xl border-2 border-dashed border-[#78a99a] bg-[#f5faf8] text-center">
-              <div><span className="text-[42px] text-[#176b50]">⌗</span><b className="mt-2 block text-[14px] text-[#18302a]">QR کارت اپراتور را اسکن کنید</b><small className="text-[#718079]">اسکن کارت در هر لحظه، بدون نیاز به انتخاب حالت، به‌صورت خودکار وارد می‌شود.</small></div>
-            </div>
-            <input id="terminalQrInput" autoFocus value={qr} onChange={(event) => setQr(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") submit("QR"); }} placeholder="کد QR اپراتور" className="h-12 w-full rounded-xl border border-[#cbd9d3] px-4 text-left font-mono outline-none focus:border-[#176b50]" dir="ltr" />
-          </div>
+          <p className="mt-5 text-center text-[11px] text-[#87968f]">کارت اپراتور را در هر لحظه اسکن کنید؛ ورود به‌صورت خودکار انجام می‌شود.</p>
         </section>
       </div>
     </main>
