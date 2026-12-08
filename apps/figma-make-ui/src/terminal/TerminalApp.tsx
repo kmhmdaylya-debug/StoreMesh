@@ -205,6 +205,12 @@ function TerminalScaleBar({ station }: { station: TerminalStationId }) {
   const triggerActiveScale = () => document.querySelector<HTMLButtonElement>(".raspberry-station-content [data-scale-console] .terminal-scale-action")?.click();
   return <section className="terminal-shared-scale shrink-0 border-b border-[#245849] bg-[#07231a] p-2 text-white" dir="rtl" aria-label="باسکول مشترک ترمینال"><div className="terminal-shared-scale-grid grid h-full items-stretch gap-2"><div className="terminal-shared-scale-cell flex min-w-0 flex-col justify-center rounded-lg border border-[#255b49] bg-[#0b3025] px-3"><small className="text-[9px] text-[#8fb8aa]">باسکول مشترک · {TERMINAL_STATIONS.find(item=>item.id===station)?.label}</small><b className="truncate font-mono text-[13px] text-[#62e5ad]">{snapshot.code}</b><small className="truncate text-[8px] text-[#8fb8aa]">{snapshot.detail}</small></div><div className="terminal-shared-scale-cell flex flex-col justify-center rounded-lg border border-[#255b49] bg-[#0b3025] px-3"><small className="text-[9px] text-[#8fb8aa]">اتصال</small><b className="text-[12px] text-[#62e5ad]">● لودسل آنلاین</b><small className="text-[8px] text-[#8fb8aa]">COM 4 · 10 Hz</small></div><div className="terminal-shared-scale-cell flex flex-col justify-center rounded-lg border border-[#255b49] bg-[#041711] px-3"><small className="text-[9px] text-[#8fb8aa]">{snapshot.label}</small><b className="terminal-shared-scale-weight font-mono text-[29px] leading-none text-white" dir="ltr">{snapshot.weight}</b></div><button type="button" disabled={!snapshot.hasAction} onClick={triggerActiveScale} className="min-w-[116px] rounded-lg border border-[#36775f] bg-[#176b50] px-3 text-[11px] font-extrabold text-white disabled:cursor-default disabled:opacity-35">↻ ثبت وزن</button></div></section>;
 }
+// SMS panel integration point: when the SMS panel is connected, replace the
+// body of this function with the real panel API call. Until then the code is
+// only logged for development and is never shown on screen.
+function sendRecoverySms(phone: string, code: string) {
+  console.info(`[StoreMesh] recovery SMS to ${phone}: ${code} (SMS panel not connected yet)`);
+}
 function TerminalLogin({ onLogin }: { onLogin: (identity: PrototypeTerminalIdentity) => void }) {
   const [username, setUsername] = useState("ali.rezaei");
   const [password, setPassword] = useState("1234");
@@ -227,11 +233,21 @@ function TerminalLogin({ onLogin }: { onLogin: (identity: PrototypeTerminalIdent
     }
   };
   const normalizeDigits = (value: string) => value.replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
+  const normalizePhone = (value: string) => {
+    let digits = normalizeDigits(value).replace(/\D/g, "");
+    if (digits.length === 12 && digits.startsWith("98")) digits = "0" + digits.slice(2);
+    if (digits.length === 10 && digits.startsWith("9")) digits = "0" + digits;
+    return digits.length === 11 && digits.startsWith("09") ? digits : "";
+  };
   const sendRecoveryCode = () => {
-    const user = findPrototypeUserByContact(contact);
-    if (!user) { setError("کاربر فعالی با این ایمیل یا شماره همراه پیدا نشد."); return; }
+    const phone = normalizePhone(contact);
+    const user = phone ? findPrototypeUserByContact(phone) : undefined;
+    if (!user) { setError("این شماره همراه در سیستم ثبت نشده است."); return; }
+    const code = String(Math.floor(100000 + Math.random() * 900000));
     setRecoveryUser(user);
-    setSentCode(String(Math.floor(100000 + Math.random() * 900000)));
+    setSentCode(code);
+    setContact(phone);
+    sendRecoverySms(phone, code);
     setCodeInput("");
     setError("");
     setView("CODE");
@@ -319,8 +335,8 @@ function TerminalLogin({ onLogin }: { onLogin: (identity: PrototypeTerminalIdent
           {view === "RECOVER" && (
             <div className="space-y-4">
               <h2 className="text-[16px] font-extrabold text-[#18302a]">بازیابی رمز عبور</h2>
-              <p className="text-[12px] leading-6 text-[#718079]">ایمیل یا شماره همراه حسابتان را وارد کنید؛ کد بازیابی برایتان ارسال می‌شود.</p>
-              <label className="block text-[12px] font-bold text-[#425b52]">ایمیل یا شماره همراه<input autoFocus value={contact} onChange={(event) => setContact(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") sendRecoveryCode(); }} placeholder="09123456789 یا example@mail.com" className="mt-2 h-12 w-full rounded-xl border border-[#cbd9d3] px-4 text-left font-mono outline-none focus:border-[#176b50]" dir="ltr" /></label>
+              <p className="text-[12px] leading-6 text-[#718079]">شماره همراه ثبت‌شده‌تان را وارد کنید؛ کد بازیابی برایتان پیامک می‌شود.</p>
+              <label className="block text-[12px] font-bold text-[#425b52]">شماره همراه ثبت‌شده<input autoFocus value={contact} onChange={(event) => setContact(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") sendRecoveryCode(); }} placeholder="09123456789" inputMode="tel" className="mt-2 h-12 w-full rounded-xl border border-[#cbd9d3] px-4 text-left font-mono outline-none focus:border-[#176b50]" dir="ltr" /></label>
               <button type="button" onClick={sendRecoveryCode} className="h-12 w-full rounded-xl bg-[#176b50] text-[14px] font-bold text-white hover:bg-[#125941]">ارسال کد بازیابی</button>
               <button type="button" onClick={backToLogin} className="w-full text-center text-[12px] font-bold text-[#718079]">بازگشت به ورود</button>
             </div>
@@ -328,8 +344,7 @@ function TerminalLogin({ onLogin }: { onLogin: (identity: PrototypeTerminalIdent
           {view === "CODE" && (
             <div className="space-y-4">
               <h2 className="text-[16px] font-extrabold text-[#18302a]">کد بازیابی را وارد کنید</h2>
-              <p className="text-[12px] leading-6 text-[#718079]">کد ۶ رقمی به <b className="font-mono" dir="ltr">{contact}</b> ارسال شد.</p>
-              <div className="rounded-xl border border-[#cdded7] bg-[#f5faf8] p-3 text-[12px] leading-6 text-[#425b52]"><b>{contact.includes("@") ? "ایمیل شبیه‌سازی‌شده" : "پیامک شبیه‌سازی‌شده"}</b><br />کد بازیابی رمز عبور StoreMesh شما: <b className="font-mono text-[14px] text-[#176b50]" dir="ltr">{sentCode}</b></div>
+              <p className="text-[12px] leading-6 text-[#718079]">کد ۶ رقمی به شماره <b className="font-mono" dir="ltr">{contact}</b> پیامک شد.</p>
               <input autoFocus value={codeInput} onChange={(event) => setCodeInput(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") verifyRecoveryCode(); }} placeholder="------" inputMode="numeric" maxLength={6} className="h-12 w-full rounded-xl border border-[#cbd9d3] px-4 text-center font-mono text-[16px] tracking-[.35em] outline-none focus:border-[#176b50]" dir="ltr" />
               <button type="button" onClick={verifyRecoveryCode} className="h-12 w-full rounded-xl bg-[#176b50] text-[14px] font-bold text-white hover:bg-[#125941]">تأیید کد</button>
               <div className="flex items-center justify-between text-[12px] font-bold">
