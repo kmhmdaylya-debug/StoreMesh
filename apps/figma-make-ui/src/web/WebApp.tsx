@@ -118,6 +118,9 @@ export function findPrototypeUserByContact(contact:string):PrototypeTerminalIden
   const user=readPrototypeUsers().filter(item=>item.active).find(item=>(item.email&&item.email.toLowerCase()===raw)||(digits.length>=10&&normalizePrototypeContactDigits(item.phone)===digits)||item.username.toLowerCase()===raw);
   return user?{id:user.id,name:user.name,username:user.username,role:user.role}:undefined;
 }
+export function listPrototypeTerminalUsers():PrototypeTerminalIdentity[]{
+  return readPrototypeUsers().filter(item=>item.active).map(item=>({id:item.id,name:item.name,username:item.username,role:item.role}));
+}
 
 type MasterProduct={id:string;code:string;name:string;category:string;grades:string[];sizes:string[];active:boolean};
 type MasterParty={id:string;code:string;name:string;contact:string;active:boolean};

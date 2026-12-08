@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   authenticatePrototypeTerminal,
   findPrototypeUserByContact,
+  listPrototypeTerminalUsers,
   resetPrototypePassword,
   TERMINAL_STATIONS,
   TerminalStationWorkspace,
@@ -212,10 +213,9 @@ function sendRecoverySms(phone: string, code: string) {
   console.info(`[StoreMesh] recovery SMS to ${phone}: ${code} (SMS panel not connected yet)`);
 }
 function TerminalLogin({ onLogin }: { onLogin: (identity: PrototypeTerminalIdentity) => void }) {
-  const [username, setUsername] = useState("ali.rezaei");
-  const [password, setPassword] = useState("1234");
   const [error, setError] = useState("");
-  const [view, setView] = useState<"LOGIN" | "RECOVER" | "CODE" | "NEWPASSWORD">("LOGIN");
+  const [view, setView] = useState<"SCAN" | "ACCOUNTS" | "RECOVER" | "CODE" | "NEWPASSWORD">("SCAN");
+  const accounts = listPrototypeTerminalUsers();
   const [contact, setContact] = useState("");
   const [sentCode, setSentCode] = useState("");
   const [codeInput, setCodeInput] = useState("");
@@ -223,15 +223,16 @@ function TerminalLogin({ onLogin }: { onLogin: (identity: PrototypeTerminalIdent
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [notice, setNotice] = useState("");
-  const submit = (method: "PASSWORD" | "QR", scannedQr = "") => {
+  const submitQr = (scannedQr: string) => {
     try {
-      const identity = authenticatePrototypeTerminal({ method, username, password, qr: scannedQr });
+      const identity = authenticatePrototypeTerminal({ method: "QR", qr: scannedQr });
       setError("");
       onLogin(identity);
     } catch (failure: any) {
       setError(failure.message || "ورود به ترمینال انجام نشد.");
     }
   };
+  const loginWithAccount = (account: PrototypeTerminalIdentity) => { setError(""); onLogin(account); };
   const normalizeDigits = (value: string) => value.replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
   const normalizePhone = (value: string) => {
     let digits = normalizeDigits(value).replace(/\D/g, "");
@@ -264,43 +265,35 @@ function TerminalLogin({ onLogin }: { onLogin: (identity: PrototypeTerminalIdent
     if (newPassword !== confirmPassword) { setError("تکرار رمز عبور با رمز عبور جدید یکسان نیست."); return; }
     if (recoveryUser) {
       resetPrototypePassword(recoveryUser.username, newPassword);
-      setUsername(recoveryUser.username);
     }
-    setPassword("");
     setError("");
-    setNotice("رمز عبور با موفقیت تغییر کرد؛ با رمز عبور جدید وارد شوید.");
-    setView("LOGIN");
+    setNotice("رمز عبور با موفقیت تغییر کرد.");
+    setView("SCAN");
   };
-  const backToLogin = () => { setError(""); setView("LOGIN"); };
+  const backToLogin = () => { setError(""); setView("SCAN"); };
   // Hardware scanners type the card code as a rapid key burst ending with Enter;
-  // wherever focus is on this screen, a burst is treated as a QR scan and logs in.
-  // Burst characters are kept out of the credential fields, and the fields are
-  // restored from a pre-burst snapshot so a scan never corrupts typed input.
-  const loginStateRef = useRef({ username, password });
-  loginStateRef.current = { username, password };
+  // on the scan and accounts views a burst is treated as a card/QR scan and logs in.
   const viewRef = useRef(view);
   viewRef.current = view;
   useEffect(() => {
     let buffer = "";
     let lastAt = 0;
     let startedAt = 0;
-    let snapshot: { username: string; password: string } | null = null;
     const onKey = (event: KeyboardEvent) => {
-      if (viewRef.current !== "LOGIN") return;
+      if (viewRef.current !== "SCAN" && viewRef.current !== "ACCOUNTS") return;
       const now = performance.now();
       if (event.key === "Enter") {
         if (buffer.length >= 4 && now - startedAt < 700) {
           event.preventDefault();
           const code = buffer;
           buffer = "";
-          if (snapshot) { setUsername(snapshot.username); setPassword(snapshot.password); snapshot = null; }
-          submit("QR", code);
+          submitQr(code);
         }
         buffer = "";
         return;
       }
       if (event.key.length !== 1) return;
-      if (now - lastAt > 60) { buffer = ""; startedAt = now; snapshot = { ...loginStateRef.current }; }
+      if (now - lastAt > 60) { buffer = ""; startedAt = now; }
       buffer += event.key;
       lastAt = now;
       if (buffer.length >= 2) event.preventDefault();
@@ -321,16 +314,35 @@ function TerminalLogin({ onLogin }: { onLogin: (identity: PrototypeTerminalIdent
         </section>
         <section className="p-8">
           {error && <p role="alert" className="mb-4 rounded-xl bg-[#fbe6e6] p-3 text-[12px] text-[#a43838]">{error}</p>}
-          {view === "LOGIN" && notice && <p className="mb-4 rounded-xl bg-[#e6f4ec] p-3 text-[12px] text-[#176b50]">{notice}</p>}
-          {view === "LOGIN" && (
-            <>
-              <form onSubmit={(event) => { event.preventDefault(); submit("PASSWORD"); }} className="space-y-4">
-                <label className="block text-[12px] font-bold text-[#425b52]">نام کاربری<input value={username} onChange={(event) => setUsername(event.target.value)} className="mt-2 h-12 w-full rounded-xl border border-[#cbd9d3] px-4 text-left font-mono outline-none focus:border-[#176b50]" dir="ltr" /></label>
-                <label className="block text-[12px] font-bold text-[#425b52]">رمز عبور<input type="password" value={password} onChange={(event) => setPassword(event.target.value)} className="mt-2 h-12 w-full rounded-xl border border-[#cbd9d3] px-4 text-left font-mono outline-none focus:border-[#176b50]" dir="ltr" /></label>
-                <button type="submit" className="h-12 w-full rounded-xl bg-[#176b50] text-[14px] font-bold text-white hover:bg-[#125941]">ورود</button>
-              </form>
-              <button type="button" onClick={() => { setError(""); setNotice(""); setContact(""); setView("RECOVER"); }} className="mt-4 w-full text-center text-[12px] font-bold text-[#176b50]">رمز عبور را فراموش کرده‌ام</button>
-            </>
+          {view === "SCAN" && notice && <p className="mb-4 rounded-xl bg-[#e6f4ec] p-3 text-[12px] text-[#176b50]">{notice}</p>}
+          {view === "SCAN" && (
+            <div>
+              <div className="grid min-h-[260px] place-items-center rounded-2xl border-2 border-dashed border-[#29a574] bg-[#f4faf7] p-8 text-center">
+                <div>
+                  <div className="text-[54px] leading-none text-[#176b50]">⌗</div>
+                  <p className="mt-4 text-[16px] font-extrabold text-[#18302a]">کارت یا QR اپراتور را اسکن کنید</p>
+                  <p className="mt-2 text-[12px] leading-6 text-[#718079]">به‌محض اسکن، ورود به‌صورت خودکار انجام می‌شود؛ نیازی به وارد کردن چیزی نیست.</p>
+                </div>
+              </div>
+              <button type="button" onClick={() => { setError(""); setNotice(""); setView("ACCOUNTS"); }} className="mt-4 h-12 w-full rounded-xl bg-[#176b50] text-[14px] font-bold text-white hover:bg-[#125941]">حساب کاربری</button>
+            </div>
+          )}
+          {view === "ACCOUNTS" && (
+            <div className="space-y-3">
+              <h2 className="text-[16px] font-extrabold text-[#18302a]">حساب‌های کاربری</h2>
+              <p className="text-[12px] leading-6 text-[#718079]">برای ورود، روی حساب کاربری خود بزنید.</p>
+              {accounts.map((account) => (
+                <button key={account.id} type="button" onClick={() => loginWithAccount(account)} className="flex w-full items-center justify-between rounded-xl border border-[#cbd9d3] px-4 py-3 text-right hover:border-[#176b50] hover:bg-[#f4faf7]">
+                  <span>
+                    <b className="block text-[14px] text-[#18302a]">{account.name}</b>
+                    <span className="text-[11px] text-[#718079]">{account.role}</span>
+                  </span>
+                  <span className="font-mono text-[11px] text-[#718079]" dir="ltr">{account.username}</span>
+                </button>
+              ))}
+              <button type="button" onClick={() => { setError(""); setNotice(""); setContact(""); setView("RECOVER"); }} className="w-full pt-1 text-center text-[12px] font-bold text-[#176b50]">رمز عبور را فراموش کرده‌ام</button>
+              <button type="button" onClick={backToLogin} className="w-full text-center text-[12px] font-bold text-[#718079]">بازگشت به اسکن</button>
+            </div>
           )}
           {view === "RECOVER" && (
             <div className="space-y-4">
