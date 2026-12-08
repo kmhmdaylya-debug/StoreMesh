@@ -77,3 +77,19 @@ button.is-loading::after{content:"";display:inline-block;width:12px;height:12px;
 .sk-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-bottom:18px}
 .sk-kpi{height:86px}.sk-panel{height:180px;margin-bottom:18px}
 .back-link{display:inline-block;margin-bottom:12px;color:var(--brand);font-weight:600;text-decoration:none}
+
+/* Phase 3: interactive affordance without hover (UX-039) */
+nav a.active{background:rgba(255,255,255,.16);font-weight:800;box-shadow:inset -3px 0 0 #d5b469}
+.table-wrap tbody tr:has(button),.table-wrap tbody tr:has(a){box-shadow:inset -3px 0 0 #cfded6}
+.table-wrap tbody tr:active{background:#e8f1ec}
+.table-wrap tbody tr:focus-within{background:#f2f7f4}
+/* Phase 3: live clock — standard time format fa-IR, same as Terminal (UX-042).
+   Standard: dates via dt() = fa-IR short date + short time; clocks = fa-IR time. */
+.live-clock{font-variant-numeric:tabular-nums;color:var(--muted);font-weight:600;white-space:nowrap}
+/* Phase 3: density modes (UX-043) */
+.density-compact .panel{padding:14px;margin-bottom:12px}
+.density-compact .content{padding:14px}
+.density-compact td,.density-compact th{padding:4px 8px}
+.density-compact .kpis{gap:10px;margin-bottom:12px}
+.density-compact .form-grid{gap:10px}
+.density-compact button{padding-top:4px;padding-bottom:4px}

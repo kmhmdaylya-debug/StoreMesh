@@ -76,7 +76,7 @@ function Hub({ onEnter }: { onEnter: (mode: AppMode) => void }) {
               STOREMESH · COMPLETE UX INVENTORY
             </span>
             <span className="font-['Vazirmatn:Regular',sans-serif] text-[#adc8bf] text-[13px]">
-              نسخه پروتوتایپ کامل · ۳۶ صفحه
+              نسخه پروتوتایپ کامل · ۴۲ صفحه
             </span>
           </div>
         </div>
