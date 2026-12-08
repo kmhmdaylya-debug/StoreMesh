@@ -8,7 +8,7 @@ import { prepareQcSubmission } from './qc-response.js';
 
 const API=localStorage.api||(location.port==="8443"&&location.protocol==="https:"?"":location.protocol+"//"+location.hostname+":3000");
 const CLOUD=(localStorage.cloudApi||(location.port==="8443"&&location.protocol==="https:"?"/cloud":location.protocol+"//"+location.hostname+":4000")).trim().replace(/\/$/,"");
-const cloudReportKey=()=>localStorage.cloudReportKey||"cloud-report-dev-key";
+const cloudReportKey=()=>localStorage.cloudReportKey||"";
 const PRINT_REASON_CODES=['PRINTER_ERROR','PAPER_FINISHED','RIBBON_FINISHED','DAMAGED_LABEL','LOST_LABEL','POOR_PRINT_QUALITY','CUSTOMER_REQUEST','OTHER'];
 const LABEL_OBJECT_TYPES=['BASKET','TRAY','BATCH','PACKAGE','CARTON','FRESH_SHIPPING_BOX'];
 const LABEL_PRINT_POINTS=['RECEIVING_SINGLE_USE','CONTAINER_REGISTRY','WASHING_SESSION','DRY_PACKAGE','FREEZE_DRY_PACKAGE','FREEZE_BOX','FRESH_EXPORT_BOX','CARTON','MANUAL_REPRINT'];
