@@ -32,3 +32,8 @@ footer{background:#fff;border-top:1px solid #dce6e1;padding:0 16px;display:flex;
 .devices span{font-size:11px}
 input:disabled,select:disabled,textarea:disabled{background:#edf1ee;color:var(--muted);cursor:not-allowed}
 button:disabled{opacity:.55;cursor:not-allowed}
+
+/* Phase 5: user visual spec — buttons >=48px, body text 15px, workflow spacing 8px */
+:root{font-size:15px}
+button{min-height:48px;padding:10px 14px;font-size:15px;border-radius:10px}
+.workflow{gap:8px;padding:6px 8px}
