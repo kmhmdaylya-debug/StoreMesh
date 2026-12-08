@@ -85,9 +85,9 @@ function applyReceiptWorkflowScan(batch:PrototypeBatch,rawCode:string,target:str
 
 function ScanSimulator({open,title,suggestedCode,onClose,onScan}:{open:boolean;title:string;suggestedCode:string;onClose:()=>void;onScan:(code:string)=>void}){const [code,setCode]=useState(suggestedCode);useEffect(()=>{if(open)setCode(suggestedCode)},[open,suggestedCode]);if(!open)return null;const submit=(value:string)=>{onScan(String(value||"").trim().toUpperCase());onClose()};return <div className="fixed inset-0 z-[120] bg-[#09231dcc] flex items-center justify-center"><div className="bg-white rounded-2xl p-6 w-[480px] relative" dir="rtl"><button onClick={onClose} className="absolute left-4 top-3 text-[22px]">×</button><h3 className="font-bold text-[#18302a] mb-4">{title}</h3><div className="h-40 border-2 border-dashed border-[#29a574] rounded-xl flex flex-col items-center justify-center text-[54px]">⌗<span className="text-[12px] text-[#668078]">اسکنر سخت‌افزاری و شبیه‌ساز از یک اعتبارسنجی استفاده می‌کنند</span></div><div className="mt-4 rounded-lg bg-[#edf8f3] px-3 py-2 text-[11px] text-[#176b50]">کد پیشنهادی آماده است: <b className="font-mono">{suggestedCode||"—"}</b></div><input autoFocus value={code} onChange={e=>setCode(e.target.value)} onKeyDown={e=>{if(e.key==="Enter")submit(code)}} className="w-full h-11 border rounded-lg px-3 mt-2 font-mono"/><button onClick={()=>submit(code||suggestedCode)} className="w-full mt-3 bg-[#176b50] text-white rounded-lg py-3 text-[12px] font-bold">اسکن کد پیشنهادی</button></div></div>}
 
-type PrototypeUser={id:string;name:string;username:string;phone:string;role:string;active:boolean;last:string};
+type PrototypeUser={id:string;name:string;username:string;phone:string;email?:string;role:string;active:boolean;last:string};
 const USERS_KEY="storemesh.prototype.users.v1";
-const USERS_DEFAULT:PrototypeUser[]=[{id:"U1",name:"علی رضایی",username:"ali.rezaei",phone:"۰۹۱۲۱۲۳۴۵۶۷",role:"اپراتور دریافت",active:true,last:"امروز ۰۹:۳۰"},{id:"U2",name:"فاطمه محمدی",username:"fatemeh.m",phone:"۰۹۱۲۹۸۷۶۵۴۳",role:"مسئول QC",active:true,last:"امروز ۱۰:۱۵"},{id:"U3",name:"مریم حسینی",username:"maryam.h",phone:"۰۹۱۲۵۵۵۴۴۳۳",role:"مدیر انبار",active:true,last:"امروز ۰۸:۴۵"}];
+const USERS_DEFAULT:PrototypeUser[]=[{id:"U1",name:"علی رضایی",username:"ali.rezaei",phone:"۰۹۱۲۱۲۳۴۵۶۷",email:"ali.rezaei@storemesh.ir",role:"اپراتور دریافت",active:true,last:"امروز ۰۹:۳۰"},{id:"U2",name:"فاطمه محمدی",username:"fatemeh.m",phone:"۰۹۱۲۹۸۷۶۵۴۳",email:"fatemeh.m@storemesh.ir",role:"مسئول QC",active:true,last:"امروز ۱۰:۱۵"},{id:"U3",name:"مریم حسینی",username:"maryam.h",phone:"۰۹۱۲۵۵۵۴۴۳۳",email:"maryam.h@storemesh.ir",role:"مدیر انبار",active:true,last:"امروز ۰۸:۴۵"}];
 function readPrototypeUsers():PrototypeUser[]{try{const raw=localStorage.getItem(USERS_KEY),value=raw?JSON.parse(raw):null;if(Array.isArray(value))return value}catch{}return USERS_DEFAULT}
 function validatePrototypeUser(form:Partial<PrototypeUser>,users:PrototypeUser[],editingId?:string){const name=String(form.name||"").trim(),username=String(form.username||"").trim().toLowerCase(),phone=String(form.phone||"").trim(),role=String(form.role||"").trim();if(!name||!username||!role)return "نام، نام کاربری و نقش الزامی است.";if(!/^[a-z0-9._-]{3,}$/i.test(username))return "نام کاربری باید حداقل سه نویسه و شامل حروف انگلیسی، عدد، نقطه، خط تیره یا زیرخط باشد.";if(users.some(user=>user.id!==editingId&&user.username.toLowerCase()===username))return "این نام کاربری قبلاً ثبت شده است.";if(phone&&!/^[۰-۹0-9+ -]{7,}$/.test(phone))return "شماره تماس معتبر نیست.";return ""}
 function writePrototypeUsers(users:PrototypeUser[]){localStorage.setItem(USERS_KEY,JSON.stringify(users));window.dispatchEvent(new Event("storemesh-users"))}
@@ -103,11 +103,20 @@ function authenticatePrototypeTerminal(input:{method:"PASSWORD"|"QR";username?:s
   }else{
     const username=String(input.username||"").trim().toLowerCase(),password=String(input.password||"");
     if(!username||!password)throw Error("نام کاربری و رمز عبور الزامی است.");
-    if(password!=="1234")throw Error("نام کاربری یا رمز عبور صحیح نیست.");
+    if(password!=="1234"&&password!==readPrototypePasswordOverrides()[username])throw Error("نام کاربری یا رمز عبور صحیح نیست.");
     user=users.find(item=>item.username.toLowerCase()===username);
   }
   if(!user)throw Error("کاربر فعال متناظر با اطلاعات ورود پیدا نشد.");
   return {id:user.id,name:user.name,username:user.username,role:user.role};
+}
+const PASSWORD_OVERRIDES_KEY="storemesh.prototype.passwords.v1";
+function readPrototypePasswordOverrides():Record<string,string>{try{const raw=localStorage.getItem(PASSWORD_OVERRIDES_KEY),value=raw?JSON.parse(raw):null;if(value&&typeof value==="object")return value}catch{}return{}}
+export function resetPrototypePassword(username:string,newPassword:string){const overrides=readPrototypePasswordOverrides();overrides[String(username||"").trim().toLowerCase()]=newPassword;localStorage.setItem(PASSWORD_OVERRIDES_KEY,JSON.stringify(overrides))}
+function normalizePrototypeContactDigits(value:string){return String(value||"").replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g,d=>String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/[\s-]/g,"")}
+export function findPrototypeUserByContact(contact:string):PrototypeTerminalIdentity|undefined{
+  const raw=String(contact||"").trim().toLowerCase(),digits=normalizePrototypeContactDigits(raw);
+  const user=readPrototypeUsers().filter(item=>item.active).find(item=>(item.email&&item.email.toLowerCase()===raw)||(digits.length>=10&&normalizePrototypeContactDigits(item.phone)===digits)||item.username.toLowerCase()===raw);
+  return user?{id:user.id,name:user.name,username:user.username,role:user.role}:undefined;
 }
 
 type MasterProduct={id:string;code:string;name:string;category:string;grades:string[];sizes:string[];active:boolean};
