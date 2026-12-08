@@ -204,7 +204,6 @@ function TerminalScaleBar({ station }: { station: TerminalStationId }) {
   return <section className="terminal-shared-scale shrink-0 border-b border-[#245849] bg-[#07231a] p-2 text-white" dir="rtl" aria-label="باسکول مشترک ترمینال"><div className="terminal-shared-scale-grid grid h-full items-stretch gap-2"><div className="terminal-shared-scale-cell flex min-w-0 flex-col justify-center rounded-lg border border-[#255b49] bg-[#0b3025] px-3"><small className="text-[9px] text-[#8fb8aa]">باسکول مشترک · {TERMINAL_STATIONS.find(item=>item.id===station)?.label}</small><b className="truncate font-mono text-[13px] text-[#62e5ad]">{snapshot.code}</b><small className="truncate text-[8px] text-[#8fb8aa]">{snapshot.detail}</small></div><div className="terminal-shared-scale-cell flex flex-col justify-center rounded-lg border border-[#255b49] bg-[#0b3025] px-3"><small className="text-[9px] text-[#8fb8aa]">اتصال</small><b className="text-[12px] text-[#62e5ad]">● لودسل آنلاین</b><small className="text-[8px] text-[#8fb8aa]">COM 4 · 10 Hz</small></div><div className="terminal-shared-scale-cell flex flex-col justify-center rounded-lg border border-[#255b49] bg-[#041711] px-3"><small className="text-[9px] text-[#8fb8aa]">{snapshot.label}</small><b className="terminal-shared-scale-weight font-mono text-[29px] leading-none text-white" dir="ltr">{snapshot.weight}</b></div><button type="button" disabled={!snapshot.hasAction} onClick={triggerActiveScale} className="min-w-[116px] rounded-lg border border-[#36775f] bg-[#176b50] px-3 text-[11px] font-extrabold text-white disabled:cursor-default disabled:opacity-35">↻ ثبت وزن</button></div></section>;
 }
 function TerminalLogin({ onLogin }: { onLogin: (identity: PrototypeTerminalIdentity) => void }) {
-  const [mode, setMode] = useState<"PASSWORD" | "QR">("PASSWORD");
   const [username, setUsername] = useState("ali.rezaei");
   const [password, setPassword] = useState("1234");
   const [qr, setQr] = useState("");
@@ -218,6 +217,33 @@ function TerminalLogin({ onLogin }: { onLogin: (identity: PrototypeTerminalIdent
       setError(failure.message || "ورود به ترمینال انجام نشد.");
     }
   };
+  // Hardware scanners type the card code as a rapid key burst ending with Enter;
+  // wherever focus is on this screen, a burst is treated as a QR scan and logs in.
+  useEffect(() => {
+    let buffer = "";
+    let lastAt = 0;
+    let startedAt = 0;
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.target as HTMLElement)?.id === "terminalQrInput") return;
+      const now = performance.now();
+      if (event.key === "Enter") {
+        if (buffer.length >= 4 && now - startedAt < 700) {
+          event.preventDefault();
+          const code = buffer;
+          buffer = "";
+          submit("QR", code);
+        }
+        buffer = "";
+        return;
+      }
+      if (event.key.length !== 1) return;
+      if (now - lastAt > 60) { buffer = ""; startedAt = now; }
+      buffer += event.key;
+      lastAt = now;
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
   return (
     <main className="grid min-h-0 flex-1 place-items-center overflow-auto bg-[#eef4f1] p-6" dir="rtl">
       <div className="raspberry-login-card grid w-full max-w-[1040px] overflow-hidden rounded-3xl border border-[#cdded7] bg-white shadow-xl lg:grid-cols-[1fr_1.1fr]">
@@ -235,26 +261,20 @@ function TerminalLogin({ onLogin }: { onLogin: (identity: PrototypeTerminalIdent
           </div>
         </section>
         <section className="p-8">
-          <div className="mb-6 grid grid-cols-2 rounded-xl bg-[#edf3f0] p-1">
-            <button type="button" onClick={() => { setMode("PASSWORD"); setError(""); }} className={`rounded-lg px-4 py-3 text-[13px] font-bold ${mode === "PASSWORD" ? "bg-white text-[#176b50] shadow" : "text-[#718079]"}`}>نام کاربری و رمز</button>
-            <button type="button" onClick={() => { setMode("QR"); setError(""); }} className={`rounded-lg px-4 py-3 text-[13px] font-bold ${mode === "QR" ? "bg-white text-[#176b50] shadow" : "text-[#718079]"}`}>اسکن QR اپراتور</button>
-          </div>
           {error && <p role="alert" className="mb-4 rounded-xl bg-[#fbe6e6] p-3 text-[12px] text-[#a43838]">{error}</p>}
-          {mode === "PASSWORD" ? (
-            <form onSubmit={(event) => { event.preventDefault(); submit("PASSWORD"); }} className="space-y-4">
-              <label className="block text-[12px] font-bold text-[#425b52]">نام کاربری<input autoFocus value={username} onChange={(event) => setUsername(event.target.value)} className="mt-2 h-12 w-full rounded-xl border border-[#cbd9d3] px-4 text-left font-mono outline-none focus:border-[#176b50]" dir="ltr" /></label>
-              <label className="block text-[12px] font-bold text-[#425b52]">رمز عبور<input type="password" value={password} onChange={(event) => setPassword(event.target.value)} className="mt-2 h-12 w-full rounded-xl border border-[#cbd9d3] px-4 text-left font-mono outline-none focus:border-[#176b50]" dir="ltr" /></label>
-              <button type="submit" className="h-12 w-full rounded-xl bg-[#176b50] text-[14px] font-bold text-white hover:bg-[#125941]">ورود و ساخت نشست ترمینال</button>
-              <p className="text-center text-[11px] text-[#87968f]">ورود آزمایشی لوکال: ali.rezaei / 1234</p>
-            </form>
-          ) : (
-            <div className="space-y-4">
-              <div className="grid min-h-[150px] place-items-center rounded-2xl border-2 border-dashed border-[#78a99a] bg-[#f5faf8] text-center">
-                <div><span className="text-[42px] text-[#176b50]">⌗</span><b className="mt-2 block text-[14px] text-[#18302a]">QR کارت اپراتور را اسکن کنید</b><small className="text-[#718079]">اسکنر سخت‌افزاری از همین مسیر ورود استفاده می‌کند.</small></div>
-              </div>
-              <input autoFocus value={qr} onChange={(event) => setQr(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") submit("QR"); }} placeholder="کد QR اپراتور" className="h-12 w-full rounded-xl border border-[#cbd9d3] px-4 text-left font-mono outline-none focus:border-[#176b50]" dir="ltr" />
+          <form onSubmit={(event) => { event.preventDefault(); submit("PASSWORD"); }} className="space-y-4">
+            <label className="block text-[12px] font-bold text-[#425b52]">نام کاربری<input value={username} onChange={(event) => setUsername(event.target.value)} className="mt-2 h-12 w-full rounded-xl border border-[#cbd9d3] px-4 text-left font-mono outline-none focus:border-[#176b50]" dir="ltr" /></label>
+            <label className="block text-[12px] font-bold text-[#425b52]">رمز عبور<input type="password" value={password} onChange={(event) => setPassword(event.target.value)} className="mt-2 h-12 w-full rounded-xl border border-[#cbd9d3] px-4 text-left font-mono outline-none focus:border-[#176b50]" dir="ltr" /></label>
+            <button type="submit" className="h-12 w-full rounded-xl bg-[#176b50] text-[14px] font-bold text-white hover:bg-[#125941]">ورود و ساخت نشست ترمینال</button>
+            <p className="text-center text-[11px] text-[#87968f]">ورود آزمایشی لوکال: ali.rezaei / 1234</p>
+          </form>
+          <div className="my-5 flex items-center gap-3 text-[11px] font-bold text-[#87968f]"><span className="h-px flex-1 bg-[#dfe9e4]" />یا با کارت اپراتور<span className="h-px flex-1 bg-[#dfe9e4]" /></div>
+          <div className="space-y-4">
+            <div className="grid min-h-[150px] place-items-center rounded-2xl border-2 border-dashed border-[#78a99a] bg-[#f5faf8] text-center">
+              <div><span className="text-[42px] text-[#176b50]">⌗</span><b className="mt-2 block text-[14px] text-[#18302a]">QR کارت اپراتور را اسکن کنید</b><small className="text-[#718079]">اسکن کارت در هر لحظه، بدون نیاز به انتخاب حالت، به‌صورت خودکار وارد می‌شود.</small></div>
             </div>
-          )}
+            <input id="terminalQrInput" autoFocus value={qr} onChange={(event) => setQr(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") submit("QR"); }} placeholder="کد QR اپراتور" className="h-12 w-full rounded-xl border border-[#cbd9d3] px-4 text-left font-mono outline-none focus:border-[#176b50]" dir="ltr" />
+          </div>
         </section>
       </div>
     </main>
