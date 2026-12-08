@@ -1,5 +1,10 @@
+@font-face{font-family:Vazirmatn;src:url('fonts/Vazirmatn-Light.woff2') format('woff2');font-weight:300;font-display:swap}
+@font-face{font-family:Vazirmatn;src:url('fonts/Vazirmatn-Regular.woff2') format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:Vazirmatn;src:url('fonts/Vazirmatn-Medium.woff2') format('woff2');font-weight:500;font-display:swap}
+@font-face{font-family:Vazirmatn;src:url('fonts/Vazirmatn-Bold.woff2') format('woff2');font-weight:700;font-display:swap}
+@font-face{font-family:Vazirmatn;src:url('fonts/Vazirmatn-ExtraBold.woff2') format('woff2');font-weight:800;font-display:swap}
 *{box-sizing:border-box}
-:root{font-family:Vazirmatn,Tahoma,sans-serif;background:#edf2ef;color:#173128;font-size:13px}
+:root{font-family:Vazirmatn,Tahoma,sans-serif;background:#edf2ef;color:#173128;font-size:14px}
 html,body{width:100%;height:100%;margin:0;overflow:hidden}
 main{width:100vw;height:100vh;display:grid;grid-template-rows:56px 40px minmax(0,1fr) 32px}
 header{background:#123b31;color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 16px}
@@ -17,3 +22,12 @@ footer{background:#fff;border-top:1px solid #dce6e1;padding:0 16px;display:flex;
 
 /* Phase 1: 44px touch targets on coarse pointers (UX-028) */
 @media(pointer:coarse){button{min-height:44px}.scale-actions button,.workflow-steps button{min-height:48px}}
+
+/* Phase 2: shared design tokens (UX-009) — same values as web/pda */
+:root{--brand:#176b50;--brand-dark:#113a31;--surface:#fff;--ink:#173128;--muted:#5f7269;--line:#dce6e1;--good:#0f6b45;--bad:#a92f2f;--warn:#9a5a0e;--sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-5:24px;--sp-6:32px;--fs-xs:12px;--fs-sm:13px;--fs-base:14px;--fs-md:16px;--fs-lg:20px;--fs-xl:26px;--r-s:8px;--r-m:12px;--r-l:16px}
+/* Phase 2: workflow bar scrolls instead of overflowing (UX-030) */
+.workflow{overflow-x:auto;justify-content:flex-start}
+.workflow span{white-space:nowrap}
+.devices span{font-size:11px}
+input:disabled,select:disabled,textarea:disabled{background:#edf1ee;color:var(--muted);cursor:not-allowed}
+button:disabled{opacity:.55;cursor:not-allowed}

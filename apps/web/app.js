@@ -69,7 +69,8 @@ function scannedBatch(code,input){const normalized=String(code||'').trim();if(!n
 function toast(message,type='ok'){const el=$('#toast');el.textContent=message;el.className=`show ${type}`;setTimeout(()=>el.className='',3200)}
 function status(value){const cls=/APPROVED|ACTIVE|AVAILABLE|COMPLETED|DELIVERED|CONFIRMED|RECEIVED|RELEASED/.test(value)?'good':/FAILED|REJECTED|CANCELLED|WASTED/.test(value)?'bad':/QUARANTINE|PENDING|SUSPENDED/.test(value)?'warn':'neutral';return `<span class="status ${cls}">${esc(value)}</span>`}
 function empty(text='هنوز داده‌ای ثبت نشده است'){return `<div class="empty"><b>◇</b><p>${text}</p></div>`}
-function table(headers,rows){return rows.length?`<div class="table-wrap"><table><thead><tr>${headers.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`:empty()}
+function emptyFiltered(){return empty('موردی یافت نشد؛ اگر فیلتری فعال کرده‌اید، آن را تغییر دهید یا پاک کنید')}
+function table(headers,rows){return rows.length?`<div class="table-wrap"><table><thead><tr>${headers.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`:emptyFiltered()}
 function options(items,label='code'){return items.map(x=>`<option value="${esc(x.id)}">${esc(x[label]||x.title||x.id)}</option>`).join('')}
 function panel(title,body,extra=''){return `<section class="panel"><div class="panel-head"><div><h2>${title}</h2>${extra}</div></div>${body}</section>`}
 function field(label,name,type='text',value='',attrs=''){if(name==='values'&&String(value).includes('sessionIdleTimeoutMs'))value='{"operatingHoursStart":"09:00","operatingHoursEnd":"17:00","timezone":"Asia/Tehran"}';return `<label><span>${label}</span><input name="${name}" type="${type}" value="${esc(value)}" ${attrs}></label>`}
@@ -167,7 +168,7 @@ async function loadData(){
  try{const results=await Promise.all(endpoints.map(async e=>[e,await(e==='tasks'?(state.taskSessionId?request(`/api/tasks?eligible=me&sessionId=${encodeURIComponent(state.taskSessionId)}`):Promise.resolve({available:[],mine:[]})):request(e==='audit'?'/api/audit?includeArchived=true':'/api/'+e)).catch(()=>e==='tasks'?{available:[],mine:[]}:{items:[]})]));state.data=Object.fromEntries(results)}
  catch(e){toast(e.message,'bad')}finally{state.loading=false;render();if(state.route==='cloud')loadCloud()}
 }
-function render(){if(!state.token){$('#loginDialog').showModal();return}document.title='StoreMesh | '+(routes.find(x=>x[0]===state.route)?.[2]||'داشبورد');$('#app').innerHTML=shell();bindShell();bindScannerInputs($('#app'))}
+function render(){if(!state.token){$('#loginDialog').showModal();return}document.title='StoreMesh | '+(routes.find(x=>x[0]===state.route)?.[2]||'داشبورد');$('#app').innerHTML=shell();bindShell();bindScannerInputs($('#app'));if(state.loading&&!state.data.inventory)$('#page').innerHTML='<div class="sk-grid"><div class="sk sk-kpi"></div><div class="sk sk-kpi"></div><div class="sk sk-kpi"></div><div class="sk sk-kpi"></div></div><div class="sk sk-panel"></div><div class="sk sk-panel"></div>';if(['trace','audit','cloud','config'].includes(state.route))$('#page')?.insertAdjacentHTML('afterbegin','<a class="back-link" href="#dashboard">← بازگشت به داشبورد</a>')}
 function bindShell(){
 
  const gsInput=document.querySelector('#globalSearchInput'),gsBox=document.querySelector('#searchResults');
