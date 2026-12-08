@@ -325,13 +325,17 @@ function TerminalLogin({ onLogin }: { onLogin: (identity: PrototypeTerminalIdent
   );
 }
 
+// Temporary test restriction: only this station is clickable in the selector.
+// Set to null to make every station clickable again.
+const TEST_ONLY_STATION: TerminalStationId | null = "receiving";
+
 function StationSelector({ onSelect }: { onSelect: (station: TerminalStationId) => void }) {
   return (
     <main className="raspberry-station-selector min-h-0 flex-1 overflow-hidden bg-[#f2f6f4] p-3" dir="rtl">
       <section className="h-full min-h-0">
         <div className="terminal-station-grid mx-auto grid w-full gap-3">
           {TERMINAL_STATIONS.map((station) => (
-            <button key={station.id} type="button" aria-label={station.label} onClick={() => onSelect(station.id)} className="terminal-station-card group flex flex-col items-center justify-center rounded-2xl border border-[#d5e2dc] bg-white p-3 text-center shadow-sm transition hover:-translate-y-0.5 hover:border-[#176b50] hover:shadow-lg">
+            <button key={station.id} type="button" aria-label={station.label} disabled={TEST_ONLY_STATION !== null && station.id !== TEST_ONLY_STATION} onClick={() => onSelect(station.id)} className="terminal-station-card group flex flex-col items-center justify-center rounded-2xl border border-[#d5e2dc] bg-white p-3 text-center shadow-sm transition hover:-translate-y-0.5 hover:border-[#176b50] hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:-translate-y-0 disabled:hover:border-[#d5e2dc] disabled:hover:shadow-sm">
               <span className="mb-3 grid h-12 w-12 place-items-center rounded-xl bg-[#e4f3ed]"><img src={STATION_ICONS[station.id]} alt="" className="h-9 w-9 object-contain" /></span>
               <b className="text-[15px] leading-6 text-[#17342d] group-hover:text-[#176b50]">{station.label}</b>
             </button>
