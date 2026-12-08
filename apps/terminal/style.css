@@ -1,3 +1,4 @@
+/* Breakpoints 560/650 in this file are device-specific for fixed-format factory terminals and intentionally sit outside the shared web scale (480/768/1024/1280). */
 @font-face{font-family:Vazirmatn;src:url('fonts/Vazirmatn-Light.woff2') format('woff2');font-weight:300;font-display:swap}
 @font-face{font-family:Vazirmatn;src:url('fonts/Vazirmatn-Regular.woff2') format('woff2');font-weight:400;font-display:swap}
 @font-face{font-family:Vazirmatn;src:url('fonts/Vazirmatn-Medium.woff2') format('woff2');font-weight:500;font-display:swap}
