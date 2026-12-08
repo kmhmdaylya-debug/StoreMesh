@@ -93,3 +93,26 @@ nav a.active{background:rgba(255,255,255,.16);font-weight:800;box-shadow:inset -
 .density-compact .kpis{gap:10px;margin-bottom:12px}
 .density-compact .form-grid{gap:10px}
 .density-compact button{padding-top:4px;padding-bottom:4px}
+
+/* Phase 4: SVG icon set (UX-008) */
+.ic{flex:none;vertical-align:-3px}
+.ic-wrap{display:inline-flex;align-items:center}
+.kpi-icon{display:inline-flex;align-items:center;justify-content:center}
+.box-icon,.label-icon{display:inline-flex;align-items:center}
+/* Phase 4: page section tabs (UX-020) */
+.tab-bar{display:flex;gap:6px;margin-bottom:16px;border-bottom:2px solid var(--line);flex-wrap:wrap}
+.tab-bar button{border:0;background:transparent;padding:9px 16px;font-weight:700;color:var(--muted);border-bottom:3px solid transparent;margin-bottom:-2px;border-radius:8px 8px 0 0;min-height:40px}
+.tab-bar button[aria-selected="true"]{color:var(--brand);border-bottom-color:var(--brand);background:#eef5f1}
+.tab-bar button:hover{background:#f2f7f4}
+/* Phase 4: live validation hint (UX-021) */
+.field-hint{color:var(--bad);font-weight:600;display:block;margin-top:4px}
+/* Phase 4: card tables on small screens (UX-014) */
+@media(max-width:640px){
+ .table-wrap{overflow-x:visible}
+ .table-wrap table,.table-wrap tbody,.table-wrap tr,.table-wrap td{display:block;width:100%}
+ .table-wrap thead{display:none}
+ .table-wrap tbody tr{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:10px;padding:8px 12px;box-shadow:var(--shadow-s)}
+ .table-wrap td{display:flex;justify-content:space-between;align-items:center;gap:12px;border:0;padding:6px 0;position:static;box-shadow:none;text-align:left}
+ .table-wrap td::before{content:attr(data-label);font-weight:700;color:var(--muted);white-space:nowrap;text-align:right}
+ .table-wrap td:empty{display:none}
+}
