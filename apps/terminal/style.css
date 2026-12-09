@@ -40,3 +40,20 @@ button{min-height:48px;padding:10px 14px;font-size:15px;border-radius:10px}
 /* Responsive fixes: stack the work grid on narrow screens; keep readable type at <=560px (replaces legacy 10px shrink) */
 @media(max-width:650px){.terminal-grid{grid-template-columns:1fr;overflow:auto}}
 @media(max-width:560px){:root{font-size:14px}main{grid-template-rows:52px 40px minmax(0,1fr) 32px}}
+/* Prototype parity: station icon cards, expected delivery plan */
+.touch-options button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.touch-options button img{width:40px;height:40px}
+.icons8-credit{font-size:10px;color:#5f7a6e;text-align:center;margin:6px 0 0}
+.icons8-credit a{color:inherit}
+.expected-plan{margin-top:14px;border:1px solid #d8e4df;border-radius:12px;padding:12px;background:#fbfdfc}
+.expected-field{display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:700;font-size:12px;color:#173128}
+.stepper{display:grid;grid-template-columns:48px 64px 48px;border:1px solid #bfd1c9;border-radius:10px;overflow:hidden;background:#fff}
+.stepper button{min-height:44px;border:0;background:#fff;color:#176d50;font-size:20px;font-weight:800}
+.stepper button b{font-size:15px;color:#173128}
+.stepper>b{display:grid;place-items:center;font-size:15px;color:#173128}
+.expected-head{display:flex;justify-content:space-between;align-items:center;margin:14px 0 8px;font-size:12px;color:#173128}
+.exp-row{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;margin-bottom:8px}
+.exp-row .picker-trigger{min-height:48px}
+.exp-remove{min-height:48px;border:0;background:transparent;color:#b84242;font-weight:700;padding:0 6px}
+.exp-remove:disabled{opacity:.3}
+.exp-add{width:100%;min-height:44px;border:1px solid #176d50;background:#fff;color:#176d50;border-radius:10px;font-weight:700;font:inherit}
