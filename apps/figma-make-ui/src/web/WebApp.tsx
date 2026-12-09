@@ -181,11 +181,12 @@ const sidebarSections: { label: string; item: string; screens: WebScreen[] }[] =
 
 // Temporary test restriction: in the web console only the Settings section is
 // enabled; every other tab is disabled. Set to null to re-enable all sections.
-const TEST_ONLY_SECTION: string | null = "config";
+const TEST_ONLY_SECTIONS: string[] | null = ["config", "receiving"];
 
 export function isScreenAllowedInTestMode(screen: WebScreen) {
-  if (!TEST_ONLY_SECTION) return true;
-  return getActiveSidebarSection(screen)?.item === TEST_ONLY_SECTION;
+  if (!TEST_ONLY_SECTIONS) return true;
+  const section = getActiveSidebarSection(screen)?.item;
+  return !!section && TEST_ONLY_SECTIONS.includes(section);
 }
 
 const subScreenLabels: Partial<Record<WebScreen, string>> = {
@@ -214,7 +215,7 @@ function Sidebar({ screen, onNavigate }: { screen: WebScreen; onNavigate: (s: We
       </div>
       {sidebarSections.map((section) => {
         const isActive = activeSection?.item === section.item;
-        const isDisabled = TEST_ONLY_SECTION !== null && section.item !== TEST_ONLY_SECTION;
+        const isDisabled = TEST_ONLY_SECTIONS !== null && !TEST_ONLY_SECTIONS.includes(section.item);
         return (
           <button
             key={section.item}
