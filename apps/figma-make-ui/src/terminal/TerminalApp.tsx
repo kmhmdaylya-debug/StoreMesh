@@ -47,6 +47,13 @@ function cycleTerminalSelect(event: any) {
     : null;
   const select = directSelect || pointSelect;
   if (!(select instanceof HTMLSelectElement) || select.disabled || select.multiple) return;
+  // A tap whose real target is another interactive element layered over the
+  // select (e.g. the close button of the recent-deliveries overlay) belongs to
+  // that element; never steal it for the select hidden behind the overlay.
+  if (!directSelect) {
+    const target = event.target instanceof Element ? event.target : null;
+    if (target && !select.contains(target) && target.closest("button, a, input, textarea, [role='button']")) return;
+  }
   const options = Array.from(select.options).filter((option) => !option.disabled && option.value !== "");
   if (!options.length) return;
   event.preventDefault();
@@ -97,6 +104,8 @@ function RaspberryTerminalStyles() {
     .terminal-shared-scale { min-height:82px; height:82px; }
     .terminal-shared-scale-grid { grid-template-columns:1.2fr .9fr 1.1fr auto; }
     .terminal-fit-canvas { transform-origin:top left; will-change:transform; }
+    .terminal-receiving-recent-hidden { display:none !important; }
+    .terminal-receiving-recent-open { position:fixed !important; inset:72px 16px 16px 16px; z-index:120; overflow:auto; box-shadow:0 18px 50px #09231d70 !important; }
     .raspberry-terminal .fixed > .bg-white { max-height:calc(100vh - 24px); }
 
     .raspberry-station-content .rounded-2xl { border-radius:12px !important; }
