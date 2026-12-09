@@ -178,6 +178,15 @@ const sidebarSections: { label: string; item: string; screens: WebScreen[] }[] =
   { label: "تنظیمات", item: "config", screens: ["config", "master-data", "containers", "consumables", "users", "printing", "overrides", "audit", "cloud", "system"] },
 ];
 
+// Temporary test restriction: in the web console only the Settings section is
+// enabled; every other tab is disabled. Set to null to re-enable all sections.
+const TEST_ONLY_SECTION: string | null = "config";
+
+export function isScreenAllowedInTestMode(screen: WebScreen) {
+  if (!TEST_ONLY_SECTION) return true;
+  return getActiveSidebarSection(screen)?.item === TEST_ONLY_SECTION;
+}
+
 const subScreenLabels: Partial<Record<WebScreen, string>> = {
   receiving: "دریافت", containers: "کانتینرها",
   production: "تولید", "fresh-export": "صادرات تازه",
@@ -204,14 +213,18 @@ function Sidebar({ screen, onNavigate }: { screen: WebScreen; onNavigate: (s: We
       </div>
       {sidebarSections.map((section) => {
         const isActive = activeSection?.item === section.item;
+        const isDisabled = TEST_ONLY_SECTION !== null && section.item !== TEST_ONLY_SECTION;
         return (
           <button
             key={section.item}
+            disabled={isDisabled}
             onClick={() => onNavigate(section.screens[0] as WebScreen)}
             className={`w-full text-right px-3 py-2 rounded-lg mb-0.5 text-[13px] transition-colors ${
-              isActive
-                ? "bg-[rgba(255,255,255,0.08)] text-white border-r-2 border-[#c6a45c]"
-                : "text-[#b7cec5] hover:text-white hover:bg-[rgba(255,255,255,0.05)]"
+              isDisabled
+                ? "text-[#b7cec5] opacity-40 cursor-not-allowed"
+                : isActive
+                  ? "bg-[rgba(255,255,255,0.08)] text-white border-r-2 border-[#c6a45c]"
+                  : "text-[#b7cec5] hover:text-white hover:bg-[rgba(255,255,255,0.05)]"
             }`}
             dir="rtl"
           >
@@ -4874,12 +4887,13 @@ export default function WebApp({ onExit }: { onExit: () => void }) {
   const [productionHomeKey,setProductionHomeKey]=useState(0);
   const section = getActiveSidebarSection(screen);
   const { title, subtitle } = screenTitles[screen];
-  const navigateFromSidebar=(next:WebScreen)=>{if(next==="production")setProductionHomeKey(value=>value+1);setScreen(next)};
+  const navigateFromSidebar=(next:WebScreen)=>{if(!isScreenAllowedInTestMode(next))return;if(next==="production")setProductionHomeKey(value=>value+1);setScreen(next)};
+  const guardedNavigate=(next:WebScreen)=>{if(!isScreenAllowedInTestMode(next))return;setScreen(next)};
 
   function renderScreen() {
     switch (screen) {
-      case "dashboard": return <DashboardScreen navigate={setScreen} />;
-      case "receiving": return <ReceivingScreen navigate={setScreen} />;
+      case "dashboard": return <DashboardScreen navigate={guardedNavigate} />;
+      case "receiving": return <ReceivingScreen navigate={guardedNavigate} />;
       case "containers": return <ContainersWorkspaceScreen />;
       case "inventory": return <InventoryScreen />;
       case "production": return <ProductionScreen key={productionHomeKey} />;
@@ -4888,11 +4902,11 @@ export default function WebApp({ onExit }: { onExit: () => void }) {
       case "packaging": return <PackagingScreen />;
       case "consumables": return <ConsumablesScreen />;
       case "shipments": return <ShipmentsScreen />;
-      case "inventory-movement": return <InventoryMovementScreen navigate={setScreen} />;
+      case "inventory-movement": return <InventoryMovementScreen navigate={guardedNavigate} />;
       case "tasks": return <TasksScreen />;
       case "printing": return <PrintingScreen />;
       case "trace": return <TraceScreen />;
-      case "config": return <ConfigScreen navigate={setScreen} />;
+      case "config": return <ConfigScreen navigate={guardedNavigate} />;
       case "master-data": return <MasterDataScreen />;
       case "users": return <UsersScreen />;
       case "overrides": return <OverridesScreen />;
@@ -4911,7 +4925,7 @@ export default function WebApp({ onExit }: { onExit: () => void }) {
         <main className="flex flex-col flex-1 min-w-0 min-h-0 overflow-hidden">
           {section && section.screens.length > 1 && (
             <div className="bg-[#f4f7f5] border-b border-[#d8e4df] shrink-0">
-              <SubNav screens={section.screens as WebScreen[]} active={screen} onSelect={setScreen} />
+              <SubNav screens={section.screens as WebScreen[]} active={screen} onSelect={guardedNavigate} />
             </div>
           )}
           {renderScreen()}
