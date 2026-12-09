@@ -70,7 +70,11 @@ button{min-height:48px;padding:10px 14px;font-size:15px;border-radius:10px}
 .scan-box{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;border:2px dashed #7fb69e;border-radius:14px;padding:22px 14px;background:#f4faf7;cursor:pointer;color:#173128}
 .scan-glyph{font-size:34px;color:#176d50;line-height:1}
 .scan-box small{color:#5f7a6e;line-height:1.9}
-.scan-box input{margin-top:8px;width:100%;text-align:center;min-height:44px;border:1px solid #bfd1c9;border-radius:9px;font:inherit;background:#fff;color:#173128}
+#badgeForm,#authForm{display:block;margin-top:0}
+.scan-box{position:relative;width:100%;min-height:210px;justify-content:center}
+.scan-box input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+#pinBlock{margin-top:10px}
+#pinBlock.hidden{display:none}
 .pin-input{width:100%;min-height:48px;margin-top:10px;border:1px solid #bfd1c9;border-radius:9px;padding:8px;font:inherit;text-align:center;background:#fff;color:#173128}
 .login-primary{width:100%;min-height:48px;margin-top:10px;border:0;border-radius:10px;background:#176d50;color:#fff;font:inherit;font-weight:800}
 #showAccounts{margin-top:12px}

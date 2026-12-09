@@ -28,11 +28,14 @@ const operatorsKey='terminal.operators';
 const rememberedOperators=()=>{try{return JSON.parse(localStorage.getItem(operatorsKey))||[]}catch{return[]}};
 const rememberOperator=name=>{if(!name)return;const list=[name,...rememberedOperators().filter(x=>x!==name)].slice(0,6);try{localStorage.setItem(operatorsKey,JSON.stringify(list))}catch{}};
 function renderAccounts(){$('#accountList').innerHTML=rememberedOperators().length?rememberedOperators().map(name=>`<button type="button" class="account-item" data-account="${esc(name)}">${esc(name)}</button>`).join(''):'<p>هنوز حسابی روی این ترمینال وارد نشده است؛ با نام کاربری و رمز عبور وارد شوید.</p>';$('#accountList').querySelectorAll('[data-account]').forEach(b=>b.onclick=()=>{$('#authForm').elements.username.value=b.dataset.account;$('#authForm').elements.password.focus()})}
-function showLogin(){$('#loginScreen').classList.remove('hidden');renderAccounts()}
+function showLogin(){$('#loginScreen').classList.remove('hidden');renderAccounts();try{$('#badgeForm').elements.badgeCode.focus()}catch{}}
+const badgeField=$('#badgeForm').elements.badgeCode;
+badgeField.addEventListener('change',()=>{if(scanner.isVerified(badgeField)){$('#pinBlock').classList.remove('hidden');$('#badgeForm').elements.pin.focus()}});
+$('#badgeForm').elements.pin.addEventListener('input',e=>{if(e.target.value.length===6)$('#badgeForm').requestSubmit()});
 function hideLogin(){$('#loginScreen').classList.add('hidden')}
 $('#login').onclick=()=>showLogin();
 $('#showAccounts').onclick=()=>{$('#scanView').classList.add('hidden');$('#accountView').classList.remove('hidden');renderAccounts()};
-$('#backToScan').onclick=()=>{$('#accountView').classList.add('hidden');$('#scanView').classList.remove('hidden')};
+$('#backToScan').onclick=()=>{$('#accountView').classList.add('hidden');$('#scanView').classList.remove('hidden');try{badgeField.focus()}catch{}};
 $('#authForm').onsubmit=async e=>{e.preventDefault();try{const v=Object.fromEntries(new FormData(e.target));await runtime.login(v.username,v.password);$('#operator').textContent='اپراتور: '+v.username;rememberOperator(v.username);hideLogin();chooseRole()}catch(x){$('#authError').textContent=x.message}};
 $('#badgeForm').onsubmit=async e=>{e.preventDefault();try{const field=e.target.elements.badgeCode,pin=e.target.elements.pin.value;if(!scanner.isVerified(field))throw Error('اسکن سخت‌افزاری کارت الزامی است');if(!/^\d{6}$/.test(pin))throw Error('PIN شش‌رقمی الزامی است');await runtime.loginBadge(field.value,pin);$('#operator').textContent='اپراتور: '+runtime.claims().username;rememberOperator(runtime.claims().username);hideLogin();chooseRole()}catch(x){$('#badgeError').textContent=x.message}};
 
