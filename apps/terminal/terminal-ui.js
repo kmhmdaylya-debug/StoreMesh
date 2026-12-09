@@ -1,6 +1,6 @@
 import{BrowserTerminalRuntime}from'./src/browser-runtime.js?v=receiving-flow-3';
 import{bindScannerInputs}from'./scanner-capture.js';
-import{pickerOptionsHtml,roleOptionsHtml,taskOptionsHtml,basketListHtml,esc}from'./src/view-html.js';
+import{pickerOptionsHtml,roleOptionsHtml,taskOptionsHtml,basketListHtml,esc}from'./src/view-html.js?v=terminal-parity-v4';
 const API=localStorage.api||(location.port==="8443"&&location.protocol==="https:"?"":location.protocol+"//"+location.hostname+":3000"),$=s=>document.querySelector(s),runtime=new BrowserTerminalRuntime({baseUrl:API});
 let weight=12.5,selectedRole=null,delivery=null,baskets=[],catalog={supplierCode:[],product:[],grade:[],size:[]};
 const roleNames={RECEIVING_OPERATOR:'دریافت',SORTING_OPERATOR:'تفکیک',WASHING_OPERATOR:'شست‌وشو',SLICING_OPERATOR:'اسلایس',FREEZING_OPERATOR:'انجماد',DRYING_OPERATOR:'خشک‌کردن',PACKAGING_OPERATOR:'بسته‌بندی',SHIPPING_OPERATOR:'ارسال',QUALITY_OPERATOR:'کنترل کیفیت',STORAGE_OPERATOR:'انبار'};
