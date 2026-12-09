@@ -39,3 +39,27 @@ body,
 * {
   box-sizing: border-box;
 }
+
+#single-use-print {
+  display: none;
+}
+
+@media print {
+  body * {
+    visibility: hidden !important;
+  }
+  #single-use-print {
+    display: flex !important;
+    visibility: visible !important;
+    position: fixed;
+    inset: 0;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    background: #fff;
+  }
+  #single-use-print * {
+    visibility: visible !important;
+  }
+}
