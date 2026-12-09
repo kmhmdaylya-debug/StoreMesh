@@ -96,7 +96,7 @@ function RaspberryTerminalStyles() {
     .terminal-sorting-complete-row select { height:40px !important; }
     .terminal-shared-scale { min-height:82px; height:82px; }
     .terminal-shared-scale-grid { grid-template-columns:1.2fr .9fr 1.1fr auto; }
-    .terminal-fit-canvas { transform-origin:top right; will-change:transform; }
+    .terminal-fit-canvas { transform-origin:top left; will-change:transform; }
     .raspberry-terminal .fixed > .bg-white { max-height:calc(100vh - 24px); }
 
     .raspberry-station-content .rounded-2xl { border-radius:12px !important; }
