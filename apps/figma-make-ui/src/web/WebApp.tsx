@@ -3609,14 +3609,37 @@ function SortingScreen({ initialStep = "input" }: { initialStep?: "input" | "out
   }
   function scanOutput(rawCode = outputCode) {
     if(destination==="WASTE")return setError("برای دفع سبد تخصیص داده نمی‌شود؛ فقط وزن را ثبت کنید.")
-    const code = pwCode(rawCode),
-      selected = pool.find((c) => pwCode(c.qr || c.code) === code)
-    if (
-      !selected ||
-      outputs.some((o) => pwCode(o.code) === code) ||
-      inputCodes.some((inputCode) => pwCode(inputCode) === code)
-    )
-      return setError("سبد خروجی باید موجود، خالی و غیرتکراری باشد.")
+    const code = pwCode(rawCode)
+    if (!code || code.length < 3)
+      return setError("کد سبد خروجی معتبر نیست.")
+    if (inputCodes.some((inputCode) => pwCode(inputCode) === code))
+      return setError("این سبد ورودی همین نشست است و نمی‌تواند خروجی باشد.")
+    if (outputs.some((o) => pwCode(o.code) === code))
+      return setError("این سبد قبلاً به‌عنوان خروجی ثبت شده است.")
+    let selected = pool.find((c) => pwCode(c.qr || c.code) === code)
+    if (!selected) {
+      const existing = fleet.find((c) => pwCode(c.qr || c.code) === code)
+      if (existing)
+        return setError("این سبد در سیستم هست ولی خالی و در دسترس نیست.")
+      // سبد متفاوت/جدید: همان لحظه به‌عنوان سبد خالی تعریف و پذیرفته می‌شود.
+      const fresh = {
+        qr: code,
+        code,
+        type: "سبد پلاستیکی",
+        tare: 1.28,
+        capacity: 25,
+        zones: [...PROTOTYPE_ALL_ZONES],
+        status: "فعال",
+        singleUse: false,
+      }
+      try {
+        const stored = JSON.parse(localStorage.getItem("storemesh.prototype.containers") || "[]")
+        stored.push(fresh)
+        localStorage.setItem("storemesh.prototype.containers", JSON.stringify(stored))
+        window.dispatchEvent(new Event("storemesh-data"))
+      } catch {}
+      selected = fresh as any
+    }
     const selectedCode = selected.qr || selected.code,
       selectedTare = Number(selected.tare ?? selected.tareWeightKg ?? 0),
       measuredNet = Math.min(18.5, Math.max(0, inputWeight - total))
