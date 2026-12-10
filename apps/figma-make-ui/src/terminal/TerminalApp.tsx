@@ -336,7 +336,7 @@ function TerminalLogin({ onLogin }: { onLogin: (identity: PrototypeTerminalIdent
 
 // Temporary test restriction: only this station is clickable in the selector.
 // Set to null to make every station clickable again.
-const TEST_ONLY_STATIONS: TerminalStationId[] | null = ["receiving", "sorting-entry"];
+const TEST_ONLY_STATIONS: TerminalStationId[] | null = ["receiving", "sorting-entry", "sorting-exit"];
 
 function StationSelector({ onSelect }: { onSelect: (station: TerminalStationId) => void }) {
   return (
