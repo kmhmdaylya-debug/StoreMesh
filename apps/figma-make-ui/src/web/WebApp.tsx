@@ -3710,10 +3710,13 @@ function SortingScreen({ initialStep = "input" }: { initialStep?: "input" | "out
     }
     const nextOutputs = [...outputs, newOutput]
     setOutputs(nextOutputs)
-    if (exitFocusedSource && exitFocusedWeight - nextOutputs.filter((o: any) => o.sourceCode === exitFocusedSource.code).reduce((n: number, o: any) => n + Number(o.weight || 0), 0) <= 0.001) {
-      const nextSource = sources.find((s: any) => s.code !== exitFocusedSource.code && inputWeightOf(s) - nextOutputs.reduce((n: number, o: any) => o.sourceCode === s.code ? n + Number(o.weight || 0) : n, 0) > 0.001)
+    if (exitFocusedSource) {
+      const allocatedOf = (code: string) => nextOutputs.reduce((n: number, o: any) => o.sourceCode === code ? n + Number(o.weight || 0) : n, 0)
+      const startIndex = sources.findIndex((s: any) => s.code === exitFocusedSource.code)
+      const ordered = [...sources.slice(startIndex + 1), ...sources.slice(0, startIndex)]
+      const nextSource = ordered.find((s: any) => inputWeightOf(s) - allocatedOf(s.code) > 0.001)
       if (nextSource) setExitInputCode(nextSource.code)
-      else setExitTab("list")
+      else if (exitFocusedWeight - allocatedOf(exitFocusedSource.code) <= 0.001) setExitTab("list")
     }
     setOutputCode("")
     setGross("")
@@ -3866,7 +3869,7 @@ function SortingScreen({ initialStep = "input" }: { initialStep?: "input" | "out
                     </select>
                   </label>
                   {exitFocusedSource && (
-                    <p className="mt-1 text-[11px] text-[#718079]">خروجی ثبت‌شده از این بچ: {focusedAllocated.toFixed(3)} kg · باقی‌مانده: {focusedRemaining.toFixed(3)} kg — وقتی بچ کامل شود، از فهرست حذف و بچ بعدی انتخاب می‌شود.</p>
+                    <p className="mt-1 text-[11px] text-[#718079]">خروجی ثبت‌شده از این بچ: {focusedAllocated.toFixed(3)} kg · باقی‌مانده: {focusedRemaining.toFixed(3)} kg — بعد از افزودن هر خروجی، بچ بعدی انتخاب می‌شود و بچ کامل‌شده از فهرست حذف می‌شود.</p>
                   )}
                   {sources.length > 0 && doneInputCodes.length === sources.length && (
                     <p className="mt-1 text-[11px] font-bold text-[#176b50]">همهٔ بچ‌های ورودی سورت شدند؛ از تب «خروجی‌ها» با دکمهٔ «ثبت خروجی سورتینگ» نهایی کنید.</p>
