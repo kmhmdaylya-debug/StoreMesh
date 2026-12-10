@@ -1632,6 +1632,11 @@ function WashingSessionScreen({
         session = next.washSessions.find((row) => row.id===active?.id&&row.status === "LOCKED")
       if (!session || !session.inputIds.length)
         throw Error("ابتدا یک نشست قفل‌شده را انتخاب کنید.")
+      if(!pwCode(outputCode)||pwCode(outputCode).length<3)throw Error("کد سبد خروجی معتبر نیست.")
+      const existingCarrier=pwCarriers().find((x:any)=>x.code===pwCode(outputCode))
+      if(existingCarrier&&pwTray(existingCarrier))throw Error("این کد مربوط به سینی است؛ برای خروجی شست‌وشو سبد اسکن کنید.")
+      if(existingCarrier&&!pwHealthy(existingCarrier))throw Error("این سبد در سیستم هست ولی سالم و فعال نیست (خراب، غیرفعال یا یک‌بارمصرف است).")
+      if(!existingCarrier)ensureWashCarrier(outputCode)
       const carrier = pwCarrier(outputCode, "basket")
       pwFreeCarrier(next, carrier.code)
       const weight = pwNumber(outputWeight)
@@ -1792,7 +1797,8 @@ function WashingSessionScreen({
     onChange(next,"وزن جدید سبد ورودی شست‌وشو ثبت شد.")
     setError("")
   }catch(failure:any){setError(failure.message)}}
-  const scanWashingOutput=(rawCode:string)=>{try{const carrier=pwCarrier(rawCode,"basket");pwFreeCarrier(ledger,carrier.code);const measured=Math.min(18.5,Math.max(0,inputTotal-outputTotal));setOutputCode(carrier.code);setOutputWeight(measured.toFixed(3));setError("")}catch(failure:any){setError(failure.message)}}
+  const ensureWashCarrier=(rawCode:string)=>{const code=pwCode(rawCode);const existing=pwCarriers().find((x:any)=>x.code===code);if(existing)return existing;const fresh={qr:code,code,type:"سبد پلاستیکی",tare:1.28,capacity:25,zones:[...PROTOTYPE_ALL_ZONES],status:"فعال",singleUse:false};try{let stored:any[];try{stored=JSON.parse(localStorage.getItem("storemesh.prototype.containers")||"null")}catch{stored=null}if(!Array.isArray(stored))stored=pwCarriers().map((c:any)=>({qr:c.code,code:c.code,type:c.type||"سبد پلاستیکی",tare:Number(c.tare??1.28),capacity:Number(c.capacity??25),zones:c.zones||[...PROTOTYPE_ALL_ZONES],status:c.status||"فعال"}));stored.push(fresh);localStorage.setItem("storemesh.prototype.containers",JSON.stringify(stored));window.dispatchEvent(new Event("storemesh-data"))}catch{}return fresh}
+  const scanWashingOutput=(rawCode:string)=>{const code=pwCode(rawCode);if(!code||code.length<3){setError("کد سبد خروجی معتبر نیست.");return}if((active?.outputs||[]).some((row:any)=>pwCode(row.containerCode)===code)){setError("این سبد قبلاً به‌عنوان خروجی این نشست ثبت شده است.");return}const existing=pwCarriers().find((x:any)=>x.code===code);if(existing&&pwTray(existing)){setError("این کد مربوط به سینی است؛ برای خروجی شست‌وشو سبد اسکن کنید.");return}if(existing&&!pwHealthy(existing)){setError("این سبد در سیستم هست ولی سالم و فعال نیست (خراب، غیرفعال یا یک‌بارمصرف است).");return}if(!existing)ensureWashCarrier(code);try{const carrier=pwCarrier(code,"basket");pwFreeCarrier(ledger,carrier.code);const measured=Math.min(18.5,Math.max(0,inputTotal-outputTotal));setOutputCode(carrier.code);setOutputWeight(measured.toFixed(3));setError("")}catch(failure:any){setError(failure.message)}}
   const washScanRef=useRef<(code:string)=>void>(()=>{});
   washScanRef.current=(code:string)=>{if(mode==="ENTRY")addInput(code);else scanWashingOutput(code)};
   useEffect(()=>{let buffer="";let last=0;const onKey=(event:KeyboardEvent)=>{const target=event.target as HTMLElement|null;if(target&&(target.tagName==="INPUT"||target.tagName==="TEXTAREA"||target.tagName==="SELECT"))return;const now=performance.now();if(event.key==="Enter"){if(buffer.length>=3)washScanRef.current(buffer.toUpperCase());buffer="";return}if(event.key.length===1){buffer=now-last<=120?buffer+event.key:event.key;last=now}};window.addEventListener("keydown",onKey);return()=>window.removeEventListener("keydown",onKey)},[]);
