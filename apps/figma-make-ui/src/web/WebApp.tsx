@@ -3810,7 +3810,7 @@ function SortingScreen({ initialStep = "input" }: { initialStep?: "input" | "out
             />
             <Card className="terminal-sorting-entry-card p-5">
             {step === "input" && (
-<><h3 className="text-[16px] font-extrabold text-[#18302a]">اسکن سبدهای ورودی سورتینگ</h3><div className="mt-3 rounded-xl bg-[#eaf6f0] p-3 text-[12px] text-[#365c4f]">سبدهای سردخانه یا دریافت را اسکن کنید. در صورت نیاز با کلیک روی وضعیت وزن هر سبد، وزن جدید باسکول را ثبت کنید.</div><div className="mt-4"><div className="mb-1 flex items-center justify-between"><label className="text-[11px] font-bold text-[#435a52]">اسکن QR سبد ورودی</label><span className="rounded-full bg-[#fff0d6] px-2.5 py-0.5 text-[9px] font-bold text-[#9a6420]">در انتظار اسکن سخت‌افزاری</span></div><input aria-label="اسکن QR ورود سورتینگ" className={field + " font-mono"} value={scanCode} onChange={(event) => setScanCode(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") scanInput() }} placeholder="مثال: CTR-001"/></div></>
+<><h3 className="text-[16px] font-extrabold text-[#18302a]">اسکن سبدهای ورودی سورتینگ</h3><div className="mt-3 rounded-xl bg-[#eaf6f0] p-3 text-[12px] text-[#365c4f]">سبدهای سردخانه یا دریافت را اسکن کنید. در صورت نیاز با کلیک روی وضعیت وزن هر سبد، وزن جدید باسکول را ثبت کنید.</div></>
             )}
             <div className="sorting-entry-inline-list mt-4 overflow-hidden rounded-xl border border-[#d8e4df] bg-white">
               {!sources.length ? (
