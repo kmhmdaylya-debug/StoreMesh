@@ -95,6 +95,7 @@ function RaspberryTerminalStyles() {
     [data-terminal-station="sorting-entry"] .terminal-sorting-list-button { display:inline-flex; }
     .raspberry-station-content .terminal-sorting-balance { grid-template-columns:repeat(3,minmax(0,1fr)) !important; min-height:38px; margin:0 0 6px !important; padding:5px 12px !important; }
     .terminal-sorting-balance span { display:flex; align-items:center; justify-content:center; gap:7px; }
+    .raspberry-station-content [role="status"] > div { padding:6px 10px !important; line-height:1.5 !important; margin-bottom:8px !important; }
     .terminal-sorting-output-card { padding:10px !important; }
     .terminal-sorting-output-card .grid-cols-2 { grid-template-columns:repeat(2,minmax(0,1fr)) !important; gap:8px !important; }
     .terminal-sorting-output-card label.col-span-2 { padding:7px !important; }
@@ -339,7 +340,7 @@ function TerminalLogin({ onLogin }: { onLogin: (identity: PrototypeTerminalIdent
 
 // Temporary test restriction: only this station is clickable in the selector.
 // Set to null to make every station clickable again.
-const TEST_ONLY_STATIONS: TerminalStationId[] | null = ["receiving", "sorting-entry", "sorting-exit", "wash-entry"];
+const TEST_ONLY_STATIONS: TerminalStationId[] | null = ["receiving", "sorting-entry", "sorting-exit", "wash-entry", "wash-exit"];
 
 function StationSelector({ onSelect }: { onSelect: (station: TerminalStationId) => void }) {
   return (
