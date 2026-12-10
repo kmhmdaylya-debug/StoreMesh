@@ -3473,6 +3473,9 @@ function SortingScreen({ initialStep = "input" }: { initialStep?: "input" | "out
     ].filter(Boolean))),
     selectedGrade = productGrades.includes(grade) ? grade : productGrades[0] || "",
     selectedSize = productSizes.includes(size) ? size : productSizes[0] || ""
+  const sortingScanRef=useRef<(code:string)=>void>(()=>{});
+  sortingScanRef.current=(code:string)=>{if(step==="input")scanInput(code)};
+  useEffect(()=>{let buffer="";let last=0;const onKey=(event:KeyboardEvent)=>{const target=event.target as HTMLElement|null;if(target&&(target.tagName==="INPUT"||target.tagName==="TEXTAREA"||target.tagName==="SELECT"))return;const now=performance.now();if(event.key==="Enter"){if(buffer.length>=3)sortingScanRef.current(buffer.toUpperCase());buffer="";return}if(event.key.length===1){if(now-last>120)buffer="";buffer+=event.key;last=now}};window.addEventListener("keydown",onKey);return()=>window.removeEventListener("keydown",onKey)},[]);
   function scanInput(rawCode = scanCode) {
     const code = pwCode(rawCode),
       source = batch.baskets.find((b: any) => pwCode(b.code) === code)
@@ -3712,17 +3715,22 @@ function SortingScreen({ initialStep = "input" }: { initialStep?: "input" | "out
             />
             <Card className="terminal-sorting-entry-card p-5">
             {step === "input" && (
-              <><div aria-label="سبدهای شناسایی‌شده برای سورت" className="mb-3 rounded-lg bg-[#edf8f3] p-3 text-[11px] text-[#365c4f]"><b>{compatibleEligibleSources.length} سبد سازگار در سردخانه و آماده ورود به سورت شناسایی شد.</b></div><div className="flex gap-2"><input aria-label="اسکن QR ورود سورتینگ" className={field + " font-mono"} value={scanCode} onChange={(event) => setScanCode(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") scanInput() }} placeholder="اسکن QR سبد ورودی"/><button className={primary} disabled={!scanCode.trim()} onClick={() => scanInput()}>افزودن سبد</button><button className="rounded-lg border border-[#176b50] px-4 text-[12px] font-bold text-[#176b50]" onClick={() => setInputScanOpen(true)}>⌗ شبیه‌ساز اسکن</button></div><ScanSimulator open={inputScanOpen} title="اسکن سبد ورودی سورتینگ" suggestedCode={compatibleEligibleSources[0]?.code || ""} onClose={() => setInputScanOpen(false)} onScan={scanInput}/></>
+<><h3 className="text-[16px] font-extrabold text-[#18302a]">اسکن سبدهای ورودی سورتینگ</h3><div className="mt-3 rounded-xl bg-[#eaf6f0] p-3 text-[12px] text-[#365c4f]">سبدهای سردخانه یا دریافت را اسکن کنید. در صورت نیاز با کلیک روی وضعیت وزن هر سبد، وزن جدید باسکول را ثبت کنید.</div><div className="mt-4"><div className="mb-1 flex items-center justify-between"><label className="text-[11px] font-bold text-[#435a52]">اسکن QR سبد ورودی</label><span className="rounded-full bg-[#fff0d6] px-2.5 py-0.5 text-[9px] font-bold text-[#9a6420]">در انتظار اسکن سخت‌افزاری</span></div><input aria-label="اسکن QR ورود سورتینگ" className={field + " font-mono"} value={scanCode} onChange={(event) => setScanCode(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") scanInput() }} placeholder="مثال: CTR-001"/></div></>
             )}
             <div className="sorting-entry-inline-list mt-4 overflow-hidden rounded-xl border border-[#d8e4df] bg-white">
-              {sources.map((source: any) => (
+              {!sources.length ? (
+                <div className="px-4 py-8 text-center text-[12px] text-[#718079]">هنوز سبدی برای ورود به سورتینگ اسکن نشده است.</div>
+              ) : sources.map((source: any) => (
                 <div
                   key={source.code}
-                  className={`grid grid-cols-[1.15fr_1.25fr_1.2fr_.45fr] items-center gap-4 border-b border-[#e6eeea] px-5 py-3 text-[12px] last:border-b-0 ${pwCode(weighingSource?.code) === pwCode(source.code) ? "bg-[#f7fcf9]" : "bg-white"}`}
+                  className={`flex items-center gap-3 border-b border-[#e6eeea] px-4 py-2.5 text-[12px] last:border-b-0 ${pwCode(weighingSource?.code) === pwCode(source.code) ? "bg-[#f7fcf9]" : "bg-white"}`}
                 >
-                  <b className="font-mono text-[13px]">{source.code}</b>
-                  <button onClick={() => {setEntryWeightStates(pwSelectSortingEntryWeightState(entryWeightStates,weighingCode,source.code,entryWeights));setWeighingCode(source.code)}} className={`mx-auto min-w-[150px] rounded-xl border px-3 py-1.5 text-[10px] font-bold ${entryWeightStates[pwCode(source.code)] === "CAPTURED" ? "border-[#72d9ad] bg-[#ebfff6] text-[#176b50]" : entryWeightStates[pwCode(source.code)] === "PENDING" ? "border-[#efbd4e] bg-[#fff9e9] text-[#9a6420]" : "border-[#cfd9d5] bg-[#f5f7f6] text-[#718079]"}`}>{entryWeightStates[pwCode(source.code)] === "CAPTURED" ? "✓ وزن جدید ثبت شد" : entryWeightStates[pwCode(source.code)] === "PENDING" ? "در انتظار ثبت وزن" : "وزن قبلی انتخاب شد"}</button>
-                  <span className="text-[#718079]">آخرین وزن: <b className="rounded bg-[#f1f3f2] px-2 py-1 font-mono text-[#18302a]">{(source.gross - source.tare).toFixed(3)} kg</b></span>
+                  <div className="min-w-0 flex-1">
+                    <b className="font-mono text-[13px]">{source.code}</b>
+                    <small className="block text-[10px] text-[#718079]">{source.product} / گرید {source.grade}</small>
+                  </div>
+                  <b className="font-mono text-[12px]">{Number(entryWeights[pwCode(source.code)] ?? (source.gross - source.tare)).toFixed(3)} kg</b>
+                  <button onClick={() => {setEntryWeightStates(pwSelectSortingEntryWeightState(entryWeightStates,weighingCode,source.code,entryWeights));setWeighingCode(source.code)}} className={`min-w-[150px] rounded-xl border px-3 py-1.5 text-[10px] font-bold ${entryWeightStates[pwCode(source.code)] === "CAPTURED" ? "border-[#72d9ad] bg-[#ebfff6] text-[#176b50]" : entryWeightStates[pwCode(source.code)] === "PENDING" ? "border-[#efbd4e] bg-[#fff9e9] text-[#9a6420]" : "border-[#cfd9d5] bg-[#f5f7f6] text-[#718079]"}`}>{entryWeightStates[pwCode(source.code)] === "CAPTURED" ? "✓ وزن جدید ثبت شد" : entryWeightStates[pwCode(source.code)] === "PENDING" ? "در انتظار ثبت وزن" : "وزن قبلی انتخاب شد"}</button>
                   <button
                     onClick={() => {
                       setInputCodes(
@@ -3745,10 +3753,9 @@ function SortingScreen({ initialStep = "input" }: { initialStep?: "input" | "out
                 </div>
               ))}
             </div>
-            <button type="button" disabled={!sources.length} onClick={()=>{setSortingInputPage(0);setShowSortingInputList(true)}} className="terminal-sorting-list-button mt-3 rounded-lg border border-[#176b50] bg-white px-4 py-2 text-[11px] font-bold text-[#176b50] disabled:opacity-30">مشاهده لیست و اصلاح</button>
-            <div className="mt-3 p-3 bg-[#e7f1ec] rounded-lg text-[12px]">
-              {sources.length} سبد · {sources.length?`${sources[0].product} / گرید ${sources[0].grade} · `:""}وزن قابل سورت{" "}
-              <b>{inputWeight.toFixed(3)} kg</b>
+            <div className="mt-4 flex items-center justify-between rounded-xl bg-[#eaf6f0] p-3 text-[12px]">
+              <span>{sources.length} سبد آماده ورود به سورتینگ</span>
+              <b>مجموع {inputWeight.toFixed(3)} kg</b>
             </div>
             {step === "input" ? (
               <button
@@ -3756,14 +3763,14 @@ function SortingScreen({ initialStep = "input" }: { initialStep?: "input" | "out
                 disabled={!inputCodes.length}
                 onClick={start}
               >
-                قفل سبدها و شروع سورتینگ
+                ثبت ورود و قفل نشست سورتینگ
               </button>
             ) : (
               <span className="block mt-3 text-[#176b50] text-[12px]">
                 ✓ {inputCodes.length} ورودی قفل شد
               </span>
             )}
-          </Card>{showSortingInputList&&<div className="fixed inset-0 z-[130] grid place-items-center bg-[#09231dcc] p-4" onClick={()=>setShowSortingInputList(false)}><Card className="w-full max-w-[820px] overflow-hidden" onClick={(event:any)=>event.stopPropagation()}><div className="flex items-center justify-between border-b border-[#dce5e0] p-4"><div><h3 className="font-bold">سبدهای ورودی سورتینگ</h3><p className="mt-1 text-[10px] text-[#718079]">{sources.length} سبد · {inputWeight.toFixed(3)} kg</p></div><button onClick={()=>setShowSortingInputList(false)} className="grid h-9 w-9 place-items-center rounded-lg border border-[#dce5e0] text-lg">×</button></div><div className="grid grid-cols-[.35fr_1.05fr_1fr_.8fr_1.15fr_.45fr] bg-[#f3f6f4] px-4 py-2 text-[10px] font-bold text-[#718079]"><span>#</span><span>کد سبد</span><span>محصول / گرید</span><span>وزن</span><span>وضعیت وزن</span><span>اصلاح</span></div>{sources.slice(sortingInputPage*4,(sortingInputPage+1)*4).map((source:any,index:number)=>{const weightState=entryWeightStates[pwCode(source.code)];return <div key={source.code} className={`grid grid-cols-[.35fr_1.05fr_1fr_.8fr_1.15fr_.45fr] items-center border-t border-[#edf2ef] px-4 py-3 text-[11px] ${pwCode(weighingSource?.code)===pwCode(source.code)?"bg-[#f0faf5]":"bg-white"}`}><span>{sortingInputPage*4+index+1}</span><b className="font-mono">{source.code}</b><span>{source.product} · {source.grade}</span><b>{Number(entryWeights[pwCode(source.code)]??(source.gross-source.tare)).toFixed(3)} kg</b><span className={`justify-self-start rounded-full px-2.5 py-1 text-[9px] font-bold ${weightState==="CAPTURED"?"bg-[#dff3e9] text-[#16825b]":weightState==="PENDING"?"bg-[#fff0d6] text-[#9a6420]":"bg-[#edf1ef] text-[#5f716a]"}`}>{weightState==="CAPTURED"?"وزن جدید ثبت شد":weightState==="PENDING"?"در انتظار ثبت وزن":"وزن قبلی انتخاب شد"}</span><button onClick={()=>{setInputCodes(inputCodes.filter(code=>code!==source.code));setWeighingCode("")}} className="text-[#b84242]">حذف</button></div>})}<div className="flex items-center justify-center gap-4 border-t border-[#dce5e0] p-3"><button disabled={sortingInputPage===0} onClick={()=>setSortingInputPage(page=>Math.max(0,page-1))} className="h-10 rounded-lg border border-[#176b50] px-6 font-bold text-[#176b50] disabled:opacity-30">→ قبلی</button><b className="text-[11px]">صفحه {sortingInputPage+1} از {Math.max(1,Math.ceil(sources.length/4))}</b><button disabled={sortingInputPage>=Math.ceil(sources.length/4)-1} onClick={()=>setSortingInputPage(page=>Math.min(Math.ceil(sources.length/4)-1,page+1))} className="h-10 rounded-lg border border-[#176b50] px-6 font-bold text-[#176b50] disabled:opacity-30">بعدی ←</button></div></Card></div>}</>}
+          </Card></>}
           {step === "output" && (activeSortingSession ? (
             <>
             <SortingScaleConsole
