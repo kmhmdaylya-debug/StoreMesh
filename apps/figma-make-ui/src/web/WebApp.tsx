@@ -1488,7 +1488,27 @@ function WashingSessionScreen({
         item = next.items.find(
           (row) => row.containerCode === pwCode(rawCode) && !row.consumed,
         )
-      if (item && !item.consumed && !(Number(item.weightKg) > 0))
+      const anyItem = next.items.find(
+        (row) => row.containerCode === pwCode(rawCode),
+      )
+      if (!anyItem) {
+        let knownCarrier = false
+        try {
+          knownCarrier = !!pwCarrier(rawCode, "basket")
+        } catch {
+          knownCarrier = false
+        }
+        if (knownCarrier)
+          throw Error(
+            "برای این سبد بچ فعالی وجود ندارد؛ بچ سبد ورودی سورتینگ بعد از ثبت خروجی مصرف می‌شود و خروجی‌ها با کد سبدهای خروجی ثبت شده‌اند.",
+          )
+        throw Error(`سبدی با کد ${pwCode(rawCode)} در سیستم پیدا نشد.`)
+      }
+      if (!item)
+        throw Error(
+          "بچ این سبد قبلاً مصرف شده است؛ خروجی‌های سورتینگ با کد سبدهای خروجی ثبت شده‌اند، نه کد سبد ورودی.",
+        )
+      if (!(Number(item.weightKg) > 0))
         throw Error("سبد خالی است و وارد شست‌وشو نمی‌شود.")
       pwUsable(next, item)
       if (
