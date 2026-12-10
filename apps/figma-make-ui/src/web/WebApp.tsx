@@ -1488,6 +1488,8 @@ function WashingSessionScreen({
         item = next.items.find(
           (row) => row.containerCode === pwCode(rawCode) && !row.consumed,
         )
+      if (item && !item.consumed && !(Number(item.weightKg) > 0))
+        throw Error("سبد خالی است و وارد شست‌وشو نمی‌شود.")
       pwUsable(next, item)
       if (
         item.stage !== "SORTED" ||
