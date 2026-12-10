@@ -3351,7 +3351,8 @@ function SortingScreen({ initialStep = "input" }: { initialStep?: "input" | "out
   const {open:showSortingInputList,setOpen:setShowSortingInputList,page:sortingInputPage,setPage:setSortingInputPage}=usePagedModal()
   const [exitInputCode, setExitInputCode] = useState(""),
     [outputWeightText, setOutputWeightText] = useState(""),
-    [entryLiveNet, setEntryLiveNet] = useState<number | null>(null)
+    [entryLiveNet, setEntryLiveNet] = useState<number | null>(null),
+    [exitTab, setExitTab] = useState<"input" | "output" | "list">("output")
   const scale = "STABLE"
   const defaultFleet = [
     {
@@ -3712,6 +3713,7 @@ function SortingScreen({ initialStep = "input" }: { initialStep?: "input" | "out
     if (exitFocusedSource && exitFocusedWeight - nextOutputs.filter((o: any) => o.sourceCode === exitFocusedSource.code).reduce((n: number, o: any) => n + Number(o.weight || 0), 0) <= 0.001) {
       const nextSource = sources.find((s: any) => s.code !== exitFocusedSource.code && inputWeightOf(s) - nextOutputs.reduce((n: number, o: any) => o.sourceCode === s.code ? n + Number(o.weight || 0) : n, 0) > 0.001)
       if (nextSource) setExitInputCode(nextSource.code)
+      else setExitTab("list")
     }
     setOutputCode("")
     setGross("")
@@ -3839,149 +3841,167 @@ function SortingScreen({ initialStep = "input" }: { initialStep?: "input" | "out
                 <span>خروجی از این بچ: <b className="text-[#176b50]">{focusedAllocated.toFixed(3)} kg</b></span>
                 <span>باقی‌مانده این بچ: <b className="text-[#bc6c16]">{focusedRemaining.toFixed(3)} kg</b></span>
               </div>
-              <label className="block text-[12px] font-bold text-[#425b52]">
-                بچ ورودی سورتینگ
-                <select
-                  aria-label="بچ ورودی سورتینگ"
-                  className="mt-1 h-11 w-full rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-3 text-[13px]"
-                  value={exitInputCode || sources[0]?.code || ""}
-                  onChange={(e) => setExitInputCode(e.target.value)}
-                >
-                  {sources.filter((source: any) => !doneInputCodes.includes(source.code) || source.code === exitFocusedSource?.code).map((source: any) => (
-                    <option key={source.code} value={source.code}>
-                      {source.code} · {source.product} · گرید {source.grade} · {(entryWeights[pwCode(source.code)] ?? (Number(source.gross) - Number(source.tare || 0))).toFixed(3)} kg
-                    </option>
-                  ))}
-                </select>
-              </label>
-              {exitFocusedSource && (
-                <p className="mt-1 text-[11px] text-[#718079]">خروجی ثبت‌شده از این بچ: {focusedAllocated.toFixed(3)} kg · باقی‌مانده: {focusedRemaining.toFixed(3)} kg — وقتی بچ کامل شود، از فهرست حذف و بچ بعدی انتخاب می‌شود.</p>
-              )}
-              {sources.length > 0 && doneInputCodes.length === sources.length && (
-                <p className="mt-1 text-[11px] font-bold text-[#176b50]">همهٔ بچ‌های ورودی سورت شدند؛ با دکمهٔ «ثبت خروجی سورتینگ» نهایی کنید.</p>
-              )}
-              <div className="mt-4 space-y-2">
-                <div className="grid grid-cols-2 gap-2 rounded-xl border border-[#dce6e1] bg-[#f8fbf9] p-3 sm:grid-cols-5">
-                  <input
-                    aria-label="کد سبد خروجی سورت"
-                    className="h-10 rounded-lg border border-[#cbd9d3] bg-white px-2 font-mono text-[12px]"
-                    value={destination === "WASTE" ? "" : outputCode}
-                    disabled={destination === "WASTE"}
-                    placeholder={destination === "WASTE" ? "بدون تخصیص سبد" : "اسکن QR سبد خالی"}
-                    onChange={(e) => setOutputCode(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") scanOutput()
-                    }}
-                  />
-                  <select
-                    aria-label="گرید خروجی"
-                    className="h-10 rounded-lg border border-[#cbd9d3] bg-white px-2 text-[12px]"
-                    value={selectedGrade}
-                    onChange={(e) => setGrade(e.target.value)}
-                  >
-                    {!productGrades.length && <option value="">ابتدا گرید محصول را در تنظیمات ثبت کنید</option>}
-                    {productGrades.map((x) => (
-                      <option key={x}>{x}</option>
-                    ))}
-                  </select>
-                  <select
-                    aria-label="اندازه خروجی"
-                    className="h-10 rounded-lg border border-[#cbd9d3] bg-white px-2 text-[12px]"
-                    value={selectedSize}
-                    onChange={(e) => setSize(e.target.value)}
-                  >
-                    {!productSizes.length && <option value="">ابتدا اندازه‌های محصول را در تنظیمات ثبت کنید</option>}
-                    {productSizes.map((x) => (
-                      <option key={x}>{x}</option>
-                    ))}
-                  </select>
-                  <input
-                    type="number"
-                    step="0.001"
-                    min="0"
-                    dir="ltr"
-                    aria-label="وزن خالص خروجی"
-                    className="h-10 rounded-lg border border-[#cbd9d3] bg-white px-2 text-[12px]"
-                    placeholder="وزن خالص (kg)"
-                    value={outputWeightText}
-                    onChange={(e) => {
-                      setOutputWeightText(e.target.value)
-                      const v = Number(e.target.value)
-                      setGross(e.target.value === "" || !Number.isFinite(v) ? "" : (v + (destination === "WASTE" ? 0 : tare)).toFixed(3))
-                    }}
-                  />
-                  <select
-                    aria-label="مقصد خروجی"
-                    className="h-10 rounded-lg border border-[#cbd9d3] bg-white px-2 text-[12px]"
-                    value={destination}
-                    onChange={(e) => setDestination(e.target.value)}
-                  >
-                    {Object.entries(destinationShortLabel).map(([id, label]) => (
-                      <option key={id} value={id}>
-                        {label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="flex flex-wrap items-center gap-3 text-[11px]">
-                  <span className="rounded-full bg-[#eaf6f0] px-2 py-1 font-bold text-[#176b50]">در انتظار اسکن سخت‌افزاری</span>
-                  <label className="flex items-center gap-2">
-                    <input type="checkbox" checked={qualityCheckRequired} onChange={(e) => setQualityCheckRequired(e.target.checked)} />
-                    نیازمند کنترل کیفیت
-                  </label>
-                  {warning && <span className="font-bold text-[#bc6c16]">هشدار زون ظرف ثبت می‌شود.</span>}
-                </div>
-                <button
-                  type="button"
-                  className="h-11 w-full rounded-lg border border-[#176b50] text-[12px] font-bold text-[#176b50] disabled:opacity-40"
-                  disabled={
-                    (destination !== "WASTE" && !carrier) ||
-                    !gross ||
-                    scale !== "STABLE" ||
-                    (destination !== "WASTE" && !selectedGrade) ||
-                    (destination !== "WASTE" && !selectedSize) ||
-                    (destination !== "WASTE" && !staged.includes(outputCode))
-                  }
-                  onClick={add}
-                >
-                  ＋ افزودن خروجی سورت
-                </button>
-                {outputs.map((o, n) => (
-                  <div key={o.code || `waste-${n}`} className="grid grid-cols-2 gap-2 rounded-xl border border-[#dce6e1] bg-white p-3 text-[12px] sm:grid-cols-5">
-                    <b className="font-mono">{o.code || "بدون سبد"}{o.sourceCode && <span className="block text-[10px] font-normal text-[#718079]">از بچ {o.sourceCode}</span>}</b>
-                    <span>گرید {o.grade}</span>
-                    <span>{o.size}</span>
-                    <span>{o.weight.toFixed(3)} kg</span>
-                    <span className="flex items-center justify-between gap-2">
-                      {destinationShortLabel[o.destination] || o.destination}
-                      <button type="button" className="font-bold text-[#b84242]" onClick={() => setOutputs(outputs.filter((_, i) => i !== n))}>
-                        حذف
-                      </button>
-                    </span>
-                  </div>
+              <div className="terminal-sorting-exit-tabs mb-3 grid grid-cols-3 gap-2" role="tablist" aria-label="بخش‌های خروج از سورتینگ">
+                {([["input", "بچ ورودی"], ["output", "ثبت خروجی"], ["list", `خروجی‌ها (${outputs.length})`]] as const).map(([id, label]) => (
+                  <button key={id} type="button" role="tab" aria-selected={exitTab === id} onClick={() => setExitTab(id)} className={`h-11 rounded-xl border text-[12px] font-bold ${exitTab === id ? "border-[#176b50] bg-[#176b50] text-white" : "border-[#cbd9d3] bg-white text-[#425b52]"}`}>
+                    {label}
+                  </button>
                 ))}
               </div>
-              {loss > 0.001 && sources.every((s: any) => s.code === exitFocusedSource?.code || doneInputCodes.includes(s.code)) && (
-                <label className="mt-4 block text-[12px] font-bold text-[#425b52]">
-                  علت افت سورتینگ
-                  <select
-                    aria-label="علت افت سورتینگ"
-                    className="mt-1 h-10 w-full rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-3 text-[12px]"
-                    value={lossReason}
-                    onChange={(e) => setLossReason(e.target.value)}
-                  >
-                    <option value="">انتخاب علت افت</option>
-                    <option value="WASTE">ضایعات</option>
-                    <option value="DAMAGE">آسیب‌دیدگی</option>
-                    <option value="MOISTURE_LOSS">افت رطوبت</option>
-                    <option value="RESIDUAL_MATERIAL">باقی‌مانده مواد</option>
-                    <option value="MEASUREMENT_VARIANCE">اختلاف اندازه‌گیری</option>
-                  </select>
-                </label>
+              {exitTab === "input" && (
+                <>
+                  <label className="block text-[12px] font-bold text-[#425b52]">
+                    بچ ورودی سورتینگ
+                    <select
+                      aria-label="بچ ورودی سورتینگ"
+                      className="mt-1 h-11 w-full rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-3 text-[13px]"
+                      value={exitInputCode || sources[0]?.code || ""}
+                      onChange={(e) => setExitInputCode(e.target.value)}
+                    >
+                      {sources.filter((source: any) => !doneInputCodes.includes(source.code) || source.code === exitFocusedSource?.code).map((source: any) => (
+                        <option key={source.code} value={source.code}>
+                          {source.code} · {source.product} · گرید {source.grade} · {(entryWeights[pwCode(source.code)] ?? (Number(source.gross) - Number(source.tare || 0))).toFixed(3)} kg
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  {exitFocusedSource && (
+                    <p className="mt-1 text-[11px] text-[#718079]">خروجی ثبت‌شده از این بچ: {focusedAllocated.toFixed(3)} kg · باقی‌مانده: {focusedRemaining.toFixed(3)} kg — وقتی بچ کامل شود، از فهرست حذف و بچ بعدی انتخاب می‌شود.</p>
+                  )}
+                  {sources.length > 0 && doneInputCodes.length === sources.length && (
+                    <p className="mt-1 text-[11px] font-bold text-[#176b50]">همهٔ بچ‌های ورودی سورت شدند؛ از تب «خروجی‌ها» با دکمهٔ «ثبت خروجی سورتینگ» نهایی کنید.</p>
+                  )}
+                </>
               )}
-              <button className={primary + " mt-4 w-full"} disabled={!outputs.length || loss < -0.001 || (loss > 0 && !lossReason)} onClick={finish}>
-                ثبت خروجی سورتینگ
-              </button>
+              {exitTab === "output" && (
+                <div className="space-y-2">
+                  <div className="terminal-sorting-exit-editor grid grid-cols-2 gap-2 rounded-xl border border-[#dce6e1] bg-[#f8fbf9] p-3 sm:grid-cols-5">
+                    <input
+                      aria-label="کد سبد خروجی سورت"
+                      className="h-10 rounded-lg border border-[#cbd9d3] bg-white px-2 font-mono text-[12px]"
+                      value={destination === "WASTE" ? "" : outputCode}
+                      disabled={destination === "WASTE"}
+                      placeholder={destination === "WASTE" ? "بدون تخصیص سبد" : "اسکن QR سبد خالی"}
+                      onChange={(e) => setOutputCode(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") scanOutput()
+                      }}
+                    />
+                    <select
+                      aria-label="گرید خروجی"
+                      className="h-10 rounded-lg border border-[#cbd9d3] bg-white px-2 text-[12px]"
+                      value={selectedGrade}
+                      onChange={(e) => setGrade(e.target.value)}
+                    >
+                      {!productGrades.length && <option value="">ابتدا گرید محصول را در تنظیمات ثبت کنید</option>}
+                      {productGrades.map((x) => (
+                        <option key={x}>{x}</option>
+                      ))}
+                    </select>
+                    <select
+                      aria-label="اندازه خروجی"
+                      className="h-10 rounded-lg border border-[#cbd9d3] bg-white px-2 text-[12px]"
+                      value={selectedSize}
+                      onChange={(e) => setSize(e.target.value)}
+                    >
+                      {!productSizes.length && <option value="">ابتدا اندازه‌های محصول را در تنظیمات ثبت کنید</option>}
+                      {productSizes.map((x) => (
+                        <option key={x}>{x}</option>
+                      ))}
+                    </select>
+                    <input
+                      type="number"
+                      step="0.001"
+                      min="0"
+                      dir="ltr"
+                      aria-label="وزن خالص خروجی"
+                      className="h-10 rounded-lg border border-[#cbd9d3] bg-white px-2 text-[12px]"
+                      placeholder="وزن خالص (kg)"
+                      value={outputWeightText}
+                      onChange={(e) => {
+                        setOutputWeightText(e.target.value)
+                        const v = Number(e.target.value)
+                        setGross(e.target.value === "" || !Number.isFinite(v) ? "" : (v + (destination === "WASTE" ? 0 : tare)).toFixed(3))
+                      }}
+                    />
+                    <select
+                      aria-label="مقصد خروجی"
+                      className="h-10 rounded-lg border border-[#cbd9d3] bg-white px-2 text-[12px]"
+                      value={destination}
+                      onChange={(e) => setDestination(e.target.value)}
+                    >
+                      {Object.entries(destinationShortLabel).map(([id, label]) => (
+                        <option key={id} value={id}>
+                          {label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-3 text-[11px]">
+                    <span className="rounded-full bg-[#eaf6f0] px-2 py-1 font-bold text-[#176b50]">در انتظار اسکن سخت‌افزاری</span>
+                    <label className="flex items-center gap-2">
+                      <input type="checkbox" checked={qualityCheckRequired} onChange={(e) => setQualityCheckRequired(e.target.checked)} />
+                      نیازمند کنترل کیفیت
+                    </label>
+                    {warning && <span className="font-bold text-[#bc6c16]">هشدار زون ظرف ثبت می‌شود.</span>}
+                  </div>
+                  <button
+                    type="button"
+                    className="h-11 w-full rounded-lg border border-[#176b50] text-[12px] font-bold text-[#176b50] disabled:opacity-40"
+                    disabled={
+                      (destination !== "WASTE" && !carrier) ||
+                      !gross ||
+                      scale !== "STABLE" ||
+                      (destination !== "WASTE" && !selectedGrade) ||
+                      (destination !== "WASTE" && !selectedSize) ||
+                      (destination !== "WASTE" && !staged.includes(outputCode))
+                    }
+                    onClick={add}
+                  >
+                    ＋ افزودن خروجی سورت
+                  </button>
+                </div>
+              )}
+              {exitTab === "list" && (
+                <div className="space-y-2">
+                  {!outputs.length && <p className="rounded-xl border border-[#dce6e1] bg-[#f8fbf9] p-4 text-center text-[12px] text-[#718079]">هنوز خروجی‌ای ثبت نشده است؛ از تب «ثبت خروجی» سبد خروجی را اسکن کنید.</p>}
+                  {outputs.map((o, n) => (
+                    <div key={o.code || `waste-${n}`} className="terminal-sorting-exit-row grid grid-cols-2 gap-2 rounded-xl border border-[#dce6e1] bg-white p-3 text-[12px] sm:grid-cols-5">
+                      <b className="font-mono">{o.code || "بدون سبد"}{o.sourceCode && <span className="block text-[10px] font-normal text-[#718079]">از بچ {o.sourceCode}</span>}</b>
+                      <span>گرید {o.grade}</span>
+                      <span>{o.size}</span>
+                      <span>{o.weight.toFixed(3)} kg</span>
+                      <span className="flex items-center justify-between gap-2">
+                        {destinationShortLabel[o.destination] || o.destination}
+                        <button type="button" className="font-bold text-[#b84242]" onClick={() => setOutputs(outputs.filter((_, i) => i !== n))}>
+                          حذف
+                        </button>
+                      </span>
+                    </div>
+                  ))}
+                  {loss > 0.001 && sources.every((s: any) => s.code === exitFocusedSource?.code || doneInputCodes.includes(s.code)) && (
+                    <label className="block text-[12px] font-bold text-[#425b52]">
+                      علت افت سورتینگ
+                      <select
+                        aria-label="علت افت سورتینگ"
+                        className="mt-1 h-10 w-full rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-3 text-[12px]"
+                        value={lossReason}
+                        onChange={(e) => setLossReason(e.target.value)}
+                      >
+                        <option value="">انتخاب علت افت</option>
+                        <option value="WASTE">ضایعات</option>
+                        <option value="DAMAGE">آسیب‌دیدگی</option>
+                        <option value="MOISTURE_LOSS">افت رطوبت</option>
+                        <option value="RESIDUAL_MATERIAL">باقی‌مانده مواد</option>
+                        <option value="MEASUREMENT_VARIANCE">اختلاف اندازه‌گیری</option>
+                      </select>
+                    </label>
+                  )}
+                  <button className={primary + " w-full"} disabled={!outputs.length || loss < -0.001 || (loss > 0 && !lossReason)} onClick={finish}>
+                    ثبت خروجی سورتینگ
+                  </button>
+                </div>
+              )}
             </Card>
             ) : (
               <Card className="p-8 text-center">

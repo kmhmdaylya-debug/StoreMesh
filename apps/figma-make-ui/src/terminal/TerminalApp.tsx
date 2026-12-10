@@ -100,6 +100,9 @@ function RaspberryTerminalStyles() {
     .terminal-sorting-output-card label.col-span-2 { padding:7px !important; }
     .terminal-sorting-output-card .terminal-sorting-complete-row { grid-template-columns:repeat(3,minmax(0,1fr)) !important; }
     .terminal-sorting-output-card .mt-4.divide-y { max-height:52px; overflow:hidden; }
+    .raspberry-station-content .terminal-sorting-output-card .terminal-sorting-exit-tabs { grid-template-columns:repeat(3,minmax(0,1fr)) !important; }
+    .raspberry-station-content .terminal-sorting-output-card .terminal-sorting-exit-editor { grid-template-columns:repeat(5,minmax(0,1fr)) !important; }
+    .raspberry-station-content .terminal-sorting-output-card .terminal-sorting-exit-row { grid-template-columns:repeat(5,minmax(0,1fr)) !important; padding:6px 10px !important; }
     .terminal-sorting-complete-row select { height:40px !important; }
     .terminal-shared-scale { min-height:82px; height:82px; }
     .terminal-shared-scale-grid { grid-template-columns:1.2fr .9fr 1.1fr auto; }
