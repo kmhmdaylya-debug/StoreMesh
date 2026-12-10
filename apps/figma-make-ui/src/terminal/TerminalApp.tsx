@@ -112,6 +112,7 @@ function RaspberryTerminalStyles() {
     .terminal-sorting-output-card .mt-4.divide-y { max-height:52px; overflow:hidden; }
     .raspberry-station-content .terminal-sorting-output-card .terminal-sorting-exit-tabs { grid-template-columns:repeat(3,minmax(0,1fr)) !important; }
     .raspberry-station-content .terminal-sorting-output-card .terminal-sorting-exit-editor { grid-template-columns:repeat(5,minmax(0,1fr)) !important; }
+    .raspberry-terminal .raspberry-station-content .terminal-done-grid { grid-template-columns:repeat(3,minmax(0,1fr))!important;}
     .raspberry-station-content .terminal-sorting-output-card .terminal-sorting-exit-row { grid-template-columns:repeat(5,minmax(0,1fr)) !important; padding:6px 10px !important; }
     .terminal-sorting-complete-row select { height:40px !important; }
     .terminal-shared-scale { min-height:82px; height:82px; }
