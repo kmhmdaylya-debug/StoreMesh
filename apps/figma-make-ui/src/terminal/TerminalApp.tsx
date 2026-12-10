@@ -96,6 +96,15 @@ function RaspberryTerminalStyles() {
     .raspberry-station-content .terminal-sorting-balance { grid-template-columns:repeat(3,minmax(0,1fr)) !important; min-height:38px; margin:0 0 6px !important; padding:5px 12px !important; }
     .terminal-sorting-balance span { display:flex; align-items:center; justify-content:center; gap:7px; }
     .raspberry-station-content [role="status"] > div { padding:6px 10px !important; line-height:1.5 !important; margin-bottom:8px !important; }
+    .raspberry-terminal input[type="checkbox"] { min-height:0 !important; width:16px; height:16px; }
+    .raspberry-station-content .pw-notice { padding:6px 10px !important; line-height:1.5 !important; margin-bottom:8px !important; font-size:12px !important; }
+    .raspberry-station-content .pw-wash-box { padding:8px !important; }
+    .raspberry-station-content .terminal-receiving-setup-card { min-height:0 !important; margin:4px !important; padding:10px !important; }
+    .raspberry-station-content .terminal-receiving-setup-card h4 { margin-bottom:8px !important; }
+    .raspberry-station-content .terminal-receiving-setup-card .terminal-receiving-setup-grid { grid-template-columns:repeat(2,minmax(0,1fr)) !important; gap:8px !important; }
+    .raspberry-station-content .terminal-receiving-setup-card .terminal-receiving-expected-box { margin-top:8px !important; padding:8px !important; }
+    .raspberry-station-content .terminal-receiving-setup-card .terminal-receiving-setup-actions { margin-top:10px !important; }
+    .raspberry-station-content .terminal-receiving-setup-card .terminal-receiving-setup-actions button { height:44px !important; min-width:0 !important; }
     .terminal-sorting-output-card { padding:10px !important; }
     .terminal-sorting-output-card .grid-cols-2 { grid-template-columns:repeat(2,minmax(0,1fr)) !important; gap:8px !important; }
     .terminal-sorting-output-card label.col-span-2 { padding:7px !important; }
