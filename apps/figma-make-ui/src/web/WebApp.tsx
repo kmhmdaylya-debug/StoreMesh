@@ -3486,6 +3486,15 @@ function SortingScreen({ initialStep = "input" }: { initialStep?: "input" | "out
     selectedSize = productSizes.includes(size) ? size : productSizes[0] || ""
   const exitFocusedSource = sources.find((source: any) => source.code === (exitInputCode || sources[0]?.code)) || sources[0],
     exitFocusedWeight = exitFocusedSource ? Number(entryWeights[pwCode(exitFocusedSource.code)] ?? (Number(exitFocusedSource.gross) - Number(exitFocusedSource.tare || 0))) : 0
+  const inputWeightOf = (source: any) => Number(entryWeights[pwCode(source.code)] ?? (Number(source.gross) - Number(source.tare || 0))),
+    allocatedByInput = (code: string) => outputs.reduce((n: number, o: any) => {
+      if (o.sourceCode) return o.sourceCode === code ? n + Number(o.weight || 0) : n
+      const fromContrib = (o.parentContributions || []).filter((row: any) => pwCode(row.batchId) === pwCode(code)).reduce((m: number, row: any) => m + Number(row.inputWeightKg || 0), 0)
+      return n + fromContrib
+    }, 0),
+    doneInputCodes = sources.filter((s: any) => inputWeightOf(s) - allocatedByInput(s.code) <= 0.001).map((s: any) => s.code),
+    focusedAllocated = exitFocusedSource ? Number(allocatedByInput(exitFocusedSource.code).toFixed(3)) : 0,
+    focusedRemaining = Number((exitFocusedWeight - focusedAllocated).toFixed(3))
   const sortingScanRef=useRef<(code:string)=>void>(()=>{});
   sortingScanRef.current=(code:string)=>{if(step==="input")scanInput(code);else if(step==="output")scanOutput(code)};
   useEffect(()=>{let buffer="";let last=0;const onKey=(event:KeyboardEvent)=>{const target=event.target as HTMLElement|null;if(target&&(target.tagName==="INPUT"||target.tagName==="TEXTAREA"||target.tagName==="SELECT"))return;const now=performance.now();if(event.key==="Enter"){if(buffer.length>=3)sortingScanRef.current(buffer.toUpperCase());buffer="";return}if(event.key.length===1){if(now-last>120)buffer="";buffer+=event.key;last=now}};window.addEventListener("keydown",onKey);return()=>window.removeEventListener("keydown",onKey)},[]);
@@ -3640,9 +3649,11 @@ function SortingScreen({ initialStep = "input" }: { initialStep?: "input" | "out
       } catch {}
       selected = fresh as any
     }
+    if (exitFocusedSource && focusedRemaining <= 0.001)
+      return setError("این بچ کامل شده است؛ بچ بعدی را انتخاب کنید.")
     const selectedCode = selected.qr || selected.code,
       selectedTare = Number(selected.tare ?? selected.tareWeightKg ?? 0),
-      measuredNet = Math.min(18.5, Math.max(0, inputWeight - total))
+      measuredNet = Math.min(18.5, Math.max(0, exitFocusedSource ? focusedRemaining : inputWeight - total))
     setOutputCode(selectedCode)
     setGross((measuredNet + selectedTare).toFixed(3))
     setOutputWeightText(measuredNet.toFixed(3))
@@ -3672,26 +3683,32 @@ function SortingScreen({ initialStep = "input" }: { initialStep?: "input" | "out
       return setError(
         "خالص خروجی باید مثبت و در محدوده ظرفیت و وزن ورودی باشد.",
       )
+    if (exitFocusedSource && net > focusedRemaining + 0.001)
+      return setError("وزن این خروجی از باقی‌ماندهٔ بچ جاری بیشتر است؛ بچ جاری را کامل کنید یا بچ دیگری را انتخاب کنید.")
     const parentContributions = pwProportionalParentContributions(
-      sources,
+      exitFocusedSource ? [exitFocusedSource] : sources,
       net,
       entryWeights,
     )
-    setOutputs([
-      ...outputs,
-      {
-        code: waste?"":outputCode,
-        grade: selectedGrade || sources[0]?.grade || "",
-        size: selectedSize || sources[0]?.size || "",
-        gross: Number(gross),
-        tare,
-        weight: net,
-        destination,
-        qualityCheckRequired,
-        parentContributions,
-        designationWarning: !!warning,
-      },
-    ])
+    const newOutput = {
+      code: waste?"":outputCode,
+      grade: selectedGrade || sources[0]?.grade || "",
+      size: selectedSize || sources[0]?.size || "",
+      gross: Number(gross),
+      tare,
+      weight: net,
+      destination,
+      qualityCheckRequired,
+      parentContributions,
+      designationWarning: !!warning,
+      sourceCode: exitFocusedSource?.code || "",
+    }
+    const nextOutputs = [...outputs, newOutput]
+    setOutputs(nextOutputs)
+    if (exitFocusedSource && exitFocusedWeight - nextOutputs.filter((o: any) => o.sourceCode === exitFocusedSource.code).reduce((n: number, o: any) => n + Number(o.weight || 0), 0) <= 0.001) {
+      const nextSource = sources.find((s: any) => s.code !== exitFocusedSource.code && inputWeightOf(s) - nextOutputs.reduce((n: number, o: any) => o.sourceCode === s.code ? n + Number(o.weight || 0) : n, 0) > 0.001)
+      if (nextSource) setExitInputCode(nextSource.code)
+    }
     setOutputCode("")
     setGross("")
     setOutputWeightText("")
@@ -3813,9 +3830,9 @@ function SortingScreen({ initialStep = "input" }: { initialStep?: "input" | "out
             <Card className="terminal-sorting-output-card p-5">
               <h3 className="text-[16px] font-extrabold text-[#18302a]">ثبت خروج از سورتینگ و تعیین مقصد</h3>
               <div className="terminal-sorting-balance my-3 grid grid-cols-3 gap-2 rounded-xl border border-[#d8e4df] bg-[#f8fbf9] px-4 py-2.5 text-[12px]">
-                <span>ورودی: <b>{inputWeight.toFixed(3)} kg</b></span>
-                <span>خروجی ثبت‌شده: <b className="text-[#176b50]">{total.toFixed(3)} kg</b></span>
-                <span>افت: <b className="text-[#bc6c16]">{loss.toFixed(3)} kg</b></span>
+                <span>ورودی این بچ: <b>{exitFocusedWeight.toFixed(3)} kg</b></span>
+                <span>خروجی از این بچ: <b className="text-[#176b50]">{focusedAllocated.toFixed(3)} kg</b></span>
+                <span>باقی‌مانده این بچ: <b className="text-[#bc6c16]">{focusedRemaining.toFixed(3)} kg</b></span>
               </div>
               <label className="block text-[12px] font-bold text-[#425b52]">
                 بچ ورودی سورتینگ
@@ -3825,7 +3842,7 @@ function SortingScreen({ initialStep = "input" }: { initialStep?: "input" | "out
                   value={exitInputCode || sources[0]?.code || ""}
                   onChange={(e) => setExitInputCode(e.target.value)}
                 >
-                  {sources.map((source: any) => (
+                  {sources.filter((source: any) => !doneInputCodes.includes(source.code) || source.code === exitFocusedSource?.code).map((source: any) => (
                     <option key={source.code} value={source.code}>
                       {source.code} · {source.product} · گرید {source.grade} · {(entryWeights[pwCode(source.code)] ?? (Number(source.gross) - Number(source.tare || 0))).toFixed(3)} kg
                     </option>
@@ -3833,7 +3850,10 @@ function SortingScreen({ initialStep = "input" }: { initialStep?: "input" | "out
                 </select>
               </label>
               {exitFocusedSource && (
-                <p className="mt-1 text-[11px] text-[#718079]">وزن ثبت‌شده این سبد در ورود: {exitFocusedWeight.toFixed(3)} kg — تراز نشست بر اساس مجموع {sources.length} سبد ورودی است.</p>
+                <p className="mt-1 text-[11px] text-[#718079]">خروجی ثبت‌شده از این بچ: {focusedAllocated.toFixed(3)} kg · باقی‌مانده: {focusedRemaining.toFixed(3)} kg — وقتی بچ کامل شود، از فهرست حذف و بچ بعدی انتخاب می‌شود.</p>
+              )}
+              {sources.length > 0 && doneInputCodes.length === sources.length && (
+                <p className="mt-1 text-[11px] font-bold text-[#176b50]">همهٔ بچ‌های ورودی سورت شدند؛ با دکمهٔ «ثبت خروجی سورتینگ» نهایی کنید.</p>
               )}
               <div className="mt-4 space-y-2">
                 <div className="grid grid-cols-2 gap-2 rounded-xl border border-[#dce6e1] bg-[#f8fbf9] p-3 sm:grid-cols-5">
@@ -3923,7 +3943,7 @@ function SortingScreen({ initialStep = "input" }: { initialStep?: "input" | "out
                 </button>
                 {outputs.map((o, n) => (
                   <div key={o.code || `waste-${n}`} className="grid grid-cols-2 gap-2 rounded-xl border border-[#dce6e1] bg-white p-3 text-[12px] sm:grid-cols-5">
-                    <b className="font-mono">{o.code || "بدون سبد"}</b>
+                    <b className="font-mono">{o.code || "بدون سبد"}{o.sourceCode && <span className="block text-[10px] font-normal text-[#718079]">از بچ {o.sourceCode}</span>}</b>
                     <span>گرید {o.grade}</span>
                     <span>{o.size}</span>
                     <span>{o.weight.toFixed(3)} kg</span>
@@ -3936,7 +3956,7 @@ function SortingScreen({ initialStep = "input" }: { initialStep?: "input" | "out
                   </div>
                 ))}
               </div>
-              {loss > 0.001 && (
+              {loss > 0.001 && sources.every((s: any) => s.code === exitFocusedSource?.code || doneInputCodes.includes(s.code)) && (
                 <label className="mt-4 block text-[12px] font-bold text-[#425b52]">
                   علت افت سورتینگ
                   <select
